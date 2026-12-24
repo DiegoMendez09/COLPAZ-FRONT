@@ -15,7 +15,8 @@ interface CalendarDay {
   selector: 'app-interactive-calendar',
   imports: [DatePipe, RouterLink],
   template: `
-    <section class="interactive-calendar" [attr.aria-label]="caption()">
+    <section class="interactive-calendar" [class.split]="detailSide()" [attr.aria-label]="caption()">
+      <div class="calendar-main">
       <div class="calendar-toolbar">
         <button type="button" class="btn-secondary" (click)="shiftMonth(-1)" aria-label="Mes anterior">
           <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
@@ -53,19 +54,24 @@ interface CalendarDay {
           </button>
         }
       </div>
+      </div>
       <div class="calendar-detail">
         <h3>{{ selectedTitle() }}</h3>
-        @for (entry of selectedEntries(); track entry.id) {
-          <article class="calendar-entry">
-            <p class="calendar-entry-time">{{ entry.when | date: 'shortTime' }}</p>
-            <h4>{{ entry.title }}</h4>
-            <p>{{ entry.detail }}</p>
-            @if (entry.href) {
-              <a [routerLink]="entry.href">{{ openLabel() }}</a>
-            }
-          </article>
-        } @empty {
-          <p>{{ emptyText() }}</p>
+        @if (!monthHasEvents() || selectedEntries().length === 0) {
+          <div class="calendar-empty">
+            <p>{{ emptyText() }}</p>
+          </div>
+        } @else {
+          @for (entry of selectedEntries(); track entry.id) {
+            <article class="calendar-entry">
+              <p class="calendar-entry-time">{{ entry.when | date: 'medium' }}</p>
+              <h4>{{ entry.title }}</h4>
+              <p>{{ entry.detail }}</p>
+              @if (entry.href) {
+                <a [routerLink]="entry.href">{{ openLabel() }}</a>
+              }
+            </article>
+          }
         }
       </div>
     </section>
@@ -74,8 +80,9 @@ interface CalendarDay {
 export class InteractiveCalendar {
   readonly entries = input<CalendarEntry[]>([]);
   readonly caption = input('Calendario');
-  readonly emptyText = input('No hay actividades este día.');
+  readonly emptyText = input('Sin eventos');
   readonly openLabel = input('Abrir');
+  readonly detailSide = input(false);
   readonly daySelected = output<string>();
   readonly weekdays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   readonly visibleMonth = signal(this.startOfMonth(new Date()));
@@ -110,6 +117,14 @@ export class InteractiveCalendar {
 
   readonly selectedEntries = computed(() => this.groupEntries().get(this.selectedKey()) ?? []);
 
+  readonly monthHasEvents = computed(() => {
+    const month = this.visibleMonth();
+    return this.entries().some((entry) => {
+      const date = new Date(entry.when);
+      return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+    });
+  });
+
   readonly selectedTitle = computed(() => {
     const [year, month, day] = this.selectedKey().split('-').map(Number);
     return new Date(year, month - 1, day).toLocaleDateString('es-CO', {
@@ -121,7 +136,14 @@ export class InteractiveCalendar {
 
   shiftMonth(delta: number): void {
     const current = this.visibleMonth();
-    this.visibleMonth.set(new Date(current.getFullYear(), current.getMonth() + delta, 1));
+    const next = new Date(current.getFullYear(), current.getMonth() + delta, 1);
+    this.visibleMonth.set(next);
+    const today = new Date();
+    if (today.getFullYear() === next.getFullYear() && today.getMonth() === next.getMonth()) {
+      this.selectedKey.set(this.toKey(today));
+      return;
+    }
+    this.selectedKey.set(this.toKey(next));
   }
 
   selectDay(key: string): void {

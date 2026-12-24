@@ -3,12 +3,11 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
-import { CalendarEntry, SchoolEvent } from '../core/models';
-import { InteractiveCalendar } from '../shared/interactive-calendar';
+import { SchoolEvent } from '../core/models';
 
 @Component({
   selector: 'app-events-page',
-  imports: [DatePipe, InteractiveCalendar],
+  imports: [DatePipe],
   template: `
     <div class="page-wrap">
       <div class="section-title">
@@ -19,11 +18,6 @@ import { InteractiveCalendar } from '../shared/interactive-calendar';
       @if (eventsQuery.isPending()) {
         <p>Cargando eventos...</p>
       } @else {
-        <app-interactive-calendar
-          [entries]="eventEntries()"
-          caption="Calendario de eventos"
-          emptyText="No hay eventos este día."
-        />
         <div class="grid-2">
           @for (event of eventsQuery.data() ?? []; track event.id) {
             <article class="card">
@@ -45,12 +39,4 @@ export class EventsPage {
     queryKey: ['public-events'],
     queryFn: () => lastValueFrom(this.http.get<SchoolEvent[]>('/api/public/events')),
   }));
-  eventEntries(): CalendarEntry[] {
-    return (this.eventsQuery.data() ?? []).map((event) => ({
-      id: event.id,
-      title: event.title,
-      detail: `${event.location}. ${event.description}`,
-      when: event.startsAtUtc,
-    }));
-  }
 }

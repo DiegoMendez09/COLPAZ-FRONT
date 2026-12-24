@@ -109,8 +109,9 @@ import { InteractiveCalendar } from '../shared/interactive-calendar';
         <app-interactive-calendar
           [entries]="eventEntries()"
           caption="Calendario de eventos institucionales"
-          emptyText="No hay eventos este día."
+          emptyText="Sin eventos"
           openLabel="Ver eventos"
+          [detailSide]="true"
         />
       }
     </div>

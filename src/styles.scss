@@ -955,8 +955,9 @@ th {
   margin: 0 auto;
   display: flex;
   justify-content: center;
+  align-items: center;
   gap: 0.4rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   background: transparent;
   padding: 0.35rem 0;
 }

@@ -103,31 +103,29 @@ import { A11yMenu } from '../shared/a11y-menu';
               </div>
             </details>
           }
-          @if (canSeeCms()) {
-            <a routerLink="/admin/publications" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-inbox" aria-hidden="true"></i> Solicitudes
-            </a>
-          }
           @if (canSeeTreasury()) {
             <a routerLink="/admin/treasury" routerLinkActive="active" (click)="ui.closeMenus()">
               <i class="fa-solid fa-coins" aria-hidden="true"></i> Tesorería
             </a>
           }
           @if (canSeeCounseling()) {
-            <a routerLink="/admin/counseling" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-comments" aria-hidden="true"></i> Psicoorientación
-            </a>
-            <a routerLink="/admin/coexistence" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-handshake" aria-hidden="true"></i> Convivencia
-            </a>
+            <details class="nav-drop">
+              <summary><i class="fa-solid fa-comments" aria-hidden="true"></i> Bienestar</summary>
+              <div>
+                <a routerLink="/admin/counseling" routerLinkActive="active" (click)="ui.closeMenus()">Psicoorientación</a>
+                <a routerLink="/admin/coexistence" routerLinkActive="active" (click)="ui.closeMenus()">Convivencia</a>
+              </div>
+            </details>
           }
           @if (canSeeUsers()) {
-            <a routerLink="/admin/campuses" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-school" aria-hidden="true"></i> Sedes
-            </a>
-            <a routerLink="/admin/users" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Usuarios
-            </a>
+            <details class="nav-drop">
+              <summary><i class="fa-solid fa-school" aria-hidden="true"></i> Institución</summary>
+              <div>
+                <a routerLink="/admin/publications" routerLinkActive="active" (click)="ui.closeMenus()">Solicitudes</a>
+                <a routerLink="/admin/campuses" routerLinkActive="active" (click)="ui.closeMenus()">Sedes</a>
+                <a routerLink="/admin/users" routerLinkActive="active" (click)="ui.closeMenus()">Usuarios</a>
+              </div>
+            </details>
           }
         </nav>
       </div>

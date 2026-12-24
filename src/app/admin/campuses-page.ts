@@ -59,15 +59,21 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         </label>
         <label>Tipo
           <select formControlName="kind" (change)="applyKindDefaults()">
-            <option value="Principal">Sede principal</option>
+            <option value="Principal" [disabled]="mainCampusTaken()">Sede principal</option>
             <option value="Primaria">Sede primaria</option>
             <option value="Dependiente">Sede dependiente</option>
           </select>
         </label>
-        <label class="check-line"><input type="checkbox" formControlName="isMain" /> Sede principal</label>
-        <label class="check-line"><input type="checkbox" formControlName="isPrimary" /> Sede primaria, rural o urbana</label>
-        <label class="check-line"><input type="checkbox" formControlName="canHaveCoordinator" /> Puede tener coordinador</label>
-        <label class="check-line"><input type="checkbox" formControlName="canHaveRector" /> Puede tener rector, dependiente de la principal</label>
+        @if (mainCampusTaken()) {
+          <p class="alert">Ya existe una sede principal. No puede haber más de una sede principal.</p>
+        }
+        <fieldset class="campus-flags">
+          <legend>Organización de la sede</legend>
+          <label class="check-line"><input type="checkbox" formControlName="isMain" [attr.disabled]="mainCampusTaken() ? true : null" /> <span>Sede principal</span></label>
+          <label class="check-line"><input type="checkbox" formControlName="isPrimary" /> <span>Sede primaria, rural o urbana</span></label>
+          <label class="check-line"><input type="checkbox" formControlName="canHaveCoordinator" /> <span>Puede tener coordinador</span></label>
+          <label class="check-line"><input type="checkbox" formControlName="canHaveRector" /> <span>Puede tener rector, dependiente de la principal</span></label>
+        </fieldset>
         <div class="toolbar-actions">
           <button type="submit" [disabled]="form.invalid">{{ editingId() ? 'Guardar cambios' : 'Crear sede' }}</button>
           <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
@@ -126,7 +132,10 @@ export class CampusesPage {
       await this.queryClient.invalidateQueries({ queryKey: ['admin-campuses'] });
       await this.alerts.success(updated ? 'La sede quedó actualizada.' : 'La sede quedó creada.');
     },
-    onError: async () => this.alerts.error('No fue posible guardar la sede.'),
+    onError: async (error: unknown) => {
+      const message = (error as { error?: { message?: string } })?.error?.message;
+      await this.alerts.error(message || 'No fue posible guardar la sede.');
+    },
   }));
   readonly statusMutation = injectMutation(() => ({
     mutationFn: (input: { id: string; status: string }) =>
@@ -164,13 +173,28 @@ export class CampusesPage {
     })),
   );
 
+  readonly mainCampusTaken = computed(() => {
+    const currentId = this.editingId();
+    return (this.campusesQuery.data() ?? []).some((campus) => campus.isMain && campus.id !== currentId);
+  });
+
   save(): void {
+    if ((this.form.controls.isMain.value || this.form.controls.kind.value === 'Principal') && this.mainCampusTaken()) {
+      void this.alerts.error('Ya existe una sede principal. No puede haber más de una sede principal.');
+      return;
+    }
     this.saveMutation.mutate();
   }
 
   applyKindDefaults(): void {
     const kind = this.form.controls.kind.value;
     if (kind === 'Principal') {
+      if (this.mainCampusTaken()) {
+        this.form.patchValue({ kind: 'Primaria' });
+        this.applyKindDefaults();
+        void this.alerts.error('Ya existe una sede principal. No puede haber más de una sede principal.');
+        return;
+      }
       this.form.patchValue({
         isMain: true,
         isPrimary: false,

@@ -279,6 +279,14 @@ select {
   font: inherit;
 }
 
+input[type='checkbox'] {
+  width: 1.15rem;
+  min-height: 1.15rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--navy);
+  flex: 0 0 auto;
+}
+
 textarea {
   min-height: 7rem;
   resize: vertical;
@@ -798,7 +806,43 @@ th {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 3rem;
+  gap: 1rem;
+  min-height: 3.4rem;
+}
+
+.admin-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.admin-identity {
+  display: grid;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.admin-identity strong,
+.admin-identity small {
+  color: #fff;
+}
+
+.admin-identity small {
+  opacity: 0.85;
+  font-weight: 500;
+}
+
+.campus-switch-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #fff;
+}
+
+.campus-switch-top select {
+  min-width: 180px;
+  min-height: 2.2rem;
+  color: var(--navy);
 }
 
 .user-menu {
@@ -1076,8 +1120,29 @@ th {
 
 .check-line {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-weight: 600;
+}
+
+.check-line span {
+  line-height: 1.35;
+}
+
+.campus-flags {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.campus-flags legend {
+  padding: 0 0.35rem;
+  font-weight: 700;
+  color: var(--navy);
 }
 
 .toolbar-actions {
@@ -1433,12 +1498,43 @@ th {
   padding: 1.4rem;
 }
 
-.moodle-hero {
-  background: #fff;
-  border-radius: 12px;
-  padding: 1.2rem 1.4rem;
+.moodle-hero,
+.campus-course-hero {
+  background: linear-gradient(135deg, #0f6cbf, #0b4f8a);
+  color: #fff;
+  border-radius: 16px;
+  padding: 1.4rem 1.5rem;
   margin-bottom: 1.2rem;
   box-shadow: var(--shadow);
+}
+
+.moodle-hero h1,
+.campus-course-hero h1,
+.moodle-hero p,
+.campus-course-hero p,
+.campus-course-hero .eyebrow,
+.moodle-hero a {
+  color: #fff;
+}
+
+.moodle-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1.2rem;
+}
+
+.moodle-quick a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: #fff;
+  color: #0f6cbf;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  box-shadow: var(--shadow);
+  font-weight: 600;
 }
 
 .moodle-cards {
@@ -1449,12 +1545,59 @@ th {
 
 .moodle-course {
   background: #fff;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow);
   display: grid;
-  gap: 0.6rem;
-  padding-bottom: 1rem;
+  gap: 0.7rem;
+  padding-bottom: 1.1rem;
+}
+
+.campus-course-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1.1rem 1.2rem 1.3rem;
+  margin-bottom: 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.campus-resource-grid,
+.campus-announcement-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.campus-resource-card,
+.campus-announcement {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #d7e6f5;
+  border-radius: 14px;
+  background: #f7fbff;
+}
+
+.campus-resource-card i,
+.campus-announcement-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #0f6cbf;
+  color: #fff;
+}
+
+.campus-resource-card h3,
+.campus-announcement h3 {
+  margin: 0 0 0.35rem;
+}
+
+.campus-announcement-date {
+  margin: 0 0 0.25rem;
+  color: #4d6480;
+  font-size: 0.9rem;
 }
 
 .moodle-course-head {
@@ -1476,8 +1619,12 @@ th {
 body.high-contrast .moodle-top,
 body.high-contrast .moodle-nav,
 body.high-contrast .moodle-hero,
+body.high-contrast .campus-course-hero,
 body.high-contrast .moodle-course,
-body.high-contrast .moodle-course-head {
+body.high-contrast .moodle-course-head,
+body.high-contrast .campus-course-section,
+body.high-contrast .campus-resource-card,
+body.high-contrast .campus-announcement {
   background: #111;
   color: #fff;
   border-color: #fff;
@@ -1553,6 +1700,15 @@ body.high-contrast .modal-close {
 }
 
 @media (max-width: 860px) {
+  .admin-topbar-inner,
+  .admin-topbar-user {
+    flex-wrap: wrap;
+  }
+
+  .admin-identity {
+    text-align: left;
+  }
+
   .moodle-toggle {
     display: inline-flex;
   }

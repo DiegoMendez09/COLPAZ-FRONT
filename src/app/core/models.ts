@@ -269,6 +269,19 @@ export interface SenaAssignmentItem {
   notes: string;
 }
 
+export interface SenaInstructorItem {
+  id: string;
+  fullName: string;
+  documentNumber: string;
+  isActive: boolean;
+}
+
+export interface SenaCatalog {
+  groups: { id: string; name: string; gradeOrder: number }[];
+  teachers: { id: string; displayName: string }[];
+  instructors: SenaInstructorItem[];
+}
+
 export interface CoexistenceProtocol {
   situationType: string;
   title: string;

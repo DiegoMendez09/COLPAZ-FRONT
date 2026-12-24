@@ -18,17 +18,36 @@ import { A11yMenu } from '../shared/a11y-menu';
       <div class="admin-topbar">
         <div class="admin-topbar-inner">
           <span>Campus institucional · {{ auth.currentUser()?.campusName || 'Sede' }}</span>
-          <details class="user-menu">
-            <summary>
-              <i class="fa-solid fa-user" aria-hidden="true"></i>
-              {{ auth.currentUser()?.displayName }}
-            </summary>
-            <div class="user-menu-panel">
-              <p>{{ auth.currentUser()?.role }}</p>
-              <a routerLink="/">Volver al portal</a>
-              <button type="button" (click)="logout()">Cerrar sesión</button>
+          <div class="admin-topbar-user">
+            @if (scope.canSeeAll()) {
+              <label class="campus-switch campus-switch-top">
+                Sede
+                <select [ngModel]="scope.selectedCampusId()" (ngModelChange)="scope.select($event)">
+                  <option value="all">Todas las sedes</option>
+                  <option value="general">Tesorería general</option>
+                  @for (campus of scope.campuses(); track campus.id) {
+                    <option [value]="campus.id">{{ campus.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <div class="admin-identity">
+              <strong>{{ auth.currentUser()?.displayName }}</strong>
+              <small>{{ auth.currentUser()?.role }}</small>
             </div>
-          </details>
+            <details class="user-menu">
+              <summary>
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                Cuenta
+              </summary>
+              <div class="user-menu-panel">
+                <p>{{ auth.currentUser()?.displayName }}</p>
+                <p>{{ auth.currentUser()?.role }}</p>
+                <a routerLink="/">Volver al portal</a>
+                <button type="button" (click)="logout()">Cerrar sesión</button>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
       <header class="admin-brandbar">
@@ -41,18 +60,6 @@ import { A11yMenu } from '../shared/a11y-menu';
               <small>Institución Educativa Técnica</small>
             </div>
           </a>
-          @if (scope.canSeeAll()) {
-            <label class="campus-switch">
-              Sede
-              <select [ngModel]="scope.selectedCampusId()" (ngModelChange)="scope.select($event)">
-                <option value="all">Todas las sedes</option>
-                <option value="general">Tesorería general</option>
-                @for (campus of scope.campuses(); track campus.id) {
-                  <option [value]="campus.id">{{ campus.name }}</option>
-                }
-              </select>
-            </label>
-          }
         </div>
       </header>
       <div class="admin-menubar">

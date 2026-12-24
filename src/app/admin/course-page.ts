@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,21 +9,21 @@ import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
 import { CourseDetail } from '../core/models';
 import { AppModal } from '../shared/app-modal';
-import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-course-page',
-  imports: [ReactiveFormsModule, DataTable, AppModal],
+  imports: [ReactiveFormsModule, AppModal, DatePipe],
   template: `
     @if (courseQuery.isError()) {
       <p class="alert">No tiene permiso para ver este curso o el curso no existe.</p>
     } @else if (courseQuery.data(); as item) {
-      <header class="admin-page-head">
+      <header class="campus-course-hero">
+        <p class="eyebrow">Curso</p>
         <h1>{{ item.title }}</h1>
         <p>{{ item.groupName }} · {{ item.teacherName }}</p>
         <p>{{ item.summary }}</p>
       </header>
-      <section class="admin-board">
+      <section class="campus-course-section">
         <div class="admin-toolbar">
           <h2>Materiales</h2>
           @if (canWrite()) {
@@ -32,19 +33,49 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
             </button>
           }
         </div>
-        <app-data-table caption="Materiales del curso" [columns]="materialColumns" [rows]="materialRows()" emptyText="No hay materiales." />
+        <div class="campus-resource-grid">
+          @for (material of item.materials; track material.id) {
+            <article class="campus-resource-card">
+              <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
+              <div>
+                <h3>{{ material.title }}</h3>
+                <p>{{ material.description }}</p>
+                @if (material.resourceUrl) {
+                  <a [href]="material.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
+                }
+              </div>
+            </article>
+          } @empty {
+            <p>No hay materiales.</p>
+          }
+        </div>
       </section>
-      <section class="admin-board" style="margin-top: 1.2rem;">
+      <section class="campus-course-section">
         <div class="admin-toolbar">
           <h2>Anuncios</h2>
           @if (canWrite()) {
             <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
               Publicar anuncio
             </button>
           }
         </div>
-        <app-data-table caption="Anuncios del curso" [columns]="announcementColumns" [rows]="announcementRows()" emptyText="No hay anuncios." />
+        <div class="campus-announcement-list">
+          @for (announcement of item.announcements; track announcement.id) {
+            <article class="campus-announcement">
+              <div class="campus-announcement-icon">
+                <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+              </div>
+              <div>
+                <p class="campus-announcement-date">{{ announcement.publishedAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                <h3>{{ announcement.title }}</h3>
+                <p>{{ announcement.body }}</p>
+              </div>
+            </article>
+          } @empty {
+            <p>No hay anuncios.</p>
+          }
+        </div>
       </section>
       <app-modal [open]="materialOpen()" title="Publicar material" (closed)="materialOpen.set(false)">
         <form class="form-grid" [formGroup]="materialForm" (ngSubmit)="addMaterial()">
@@ -81,15 +112,6 @@ export class CoursePage {
   readonly courseId = this.route.snapshot.paramMap.get('id') ?? '';
   readonly materialOpen = signal(false);
   readonly announcementOpen = signal(false);
-  readonly materialColumns: TableColumn[] = [
-    { key: 'title', header: 'Título' },
-    { key: 'description', header: 'Descripción' },
-    { key: 'resource', header: 'Enlace' },
-  ];
-  readonly announcementColumns: TableColumn[] = [
-    { key: 'title', header: 'Título' },
-    { key: 'body', header: 'Contenido' },
-  ];
   readonly materialForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -103,25 +125,6 @@ export class CoursePage {
     queryKey: ['admin-course', this.courseId],
     queryFn: () => lastValueFrom(this.http.get<CourseDetail>(`/api/admin/academic/courses/${this.courseId}`)),
   }));
-  readonly materialRows = computed<TableRow[]>(() =>
-    (this.courseQuery.data()?.materials ?? []).map((material) => ({
-      id: material.id,
-      cells: {
-        title: material.title,
-        description: material.description,
-        resource: material.resourceUrl || '—',
-      },
-    })),
-  );
-  readonly announcementRows = computed<TableRow[]>(() =>
-    (this.courseQuery.data()?.announcements ?? []).map((announcement) => ({
-      id: announcement.id,
-      cells: {
-        title: announcement.title,
-        body: announcement.body,
-      },
-    })),
-  );
   readonly materialMutation = injectMutation(() => ({
     mutationFn: () => lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/materials`, this.materialForm.getRawValue())),
     onSuccess: async () => {

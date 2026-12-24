@@ -18,6 +18,10 @@ import { CourseListItem } from '../core/models';
         Aquí encuentra sus cursos, avisos y horario.
       </p>
     </header>
+    <section class="moodle-quick">
+      <a routerLink="/campus/courses"><i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos</a>
+      <a routerLink="/campus/schedule"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario</a>
+    </section>
     <section class="moodle-cards">
       @for (course of courses(); track course.id) {
         <article class="moodle-course">

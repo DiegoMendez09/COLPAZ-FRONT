@@ -11,13 +11,29 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
   selector: 'app-academic-page',
   imports: [RouterLink, DataTable],
   template: `
-    <header class="admin-page-head">
-      <h1>Área académica</h1>
-      <p>Cursos, grupos y matrículas de la sede seleccionada.</p>
+    <header [class]="isCampusView() ? 'moodle-hero' : 'admin-page-head'">
+      <h1>{{ isCampusView() ? 'Mis cursos' : 'Área académica' }}</h1>
+      <p>{{ isCampusView() ? 'Entre a cada curso para ver materiales, anuncios y actividades.' : 'Cursos, grupos y matrículas de la sede seleccionada.' }}</p>
       <p><a [routerLink]="scheduleLink()">Ver horario semanal</a></p>
     </header>
 
-    @if (structureQuery.data(); as data) {
+    @if (isCampusView()) {
+      <section class="moodle-cards">
+        @for (course of coursesQuery.data() ?? []; track course.id) {
+          <article class="moodle-course">
+            <div class="moodle-course-head">
+              <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+              <h2>{{ course.title }}</h2>
+            </div>
+            <p>{{ course.summary }}</p>
+            <p class="muted">{{ course.groupName }} · {{ course.teacherName }}</p>
+            <a [routerLink]="['/campus/courses', course.id]" class="btn">Entrar al curso</a>
+          </article>
+        } @empty {
+          <p>No hay cursos asignados.</p>
+        }
+      </section>
+    } @else if (structureQuery.data(); as data) {
       <section class="admin-board stack">
         <h2>Grupos por grado</h2>
         <p>Niveles: {{ levelNames(data) }}</p>
@@ -33,16 +49,18 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
       </section>
     }
 
-    <section class="admin-board" style="margin-top: 1.2rem;">
-      <h2>Cursos</h2>
-      <app-data-table
-        caption="Cursos disponibles"
-        [columns]="courseColumns"
-        [rows]="courseRows()"
-        emptyText="No hay cursos disponibles para su rol."
-        (actionClick)="openCourse($event)"
-      />
-    </section>
+    @if (!isCampusView()) {
+      <section class="admin-board" style="margin-top: 1.2rem;">
+        <h2>Cursos</h2>
+        <app-data-table
+          caption="Cursos disponibles"
+          [columns]="courseColumns"
+          [rows]="courseRows()"
+          emptyText="No hay cursos disponibles para su rol."
+          (actionClick)="openCourse($event)"
+        />
+      </section>
+    }
   `,
 })
 export class AcademicPage {
@@ -128,6 +146,10 @@ export class AcademicPage {
 
   scheduleLink(): string {
     return this.router.url.startsWith('/campus') ? '/campus/schedule' : '/admin/schedule';
+  }
+
+  isCampusView(): boolean {
+    return this.router.url.startsWith('/campus');
   }
 
   levelNames(data: AcademicStructure): string {

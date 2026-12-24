@@ -3,12 +3,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../core/alert.service';
 import { NewsAdmin } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-news-admin-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Noticias</h1>
@@ -26,21 +28,6 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
           <input [value]="query()" (input)="setQuery($event)" placeholder="Buscar" />
         </label>
       </div>
-      @if (formOpen()) {
-        <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
-          <label>Título <input formControlName="title" /></label>
-          <label>Resumen <input formControlName="summary" /></label>
-          <label>Contenido <textarea formControlName="body"></textarea></label>
-          <label class="check-line"><input type="checkbox" formControlName="isPublished" /> Publicada</label>
-          <div class="toolbar-actions">
-            <button type="submit" [disabled]="form.invalid">Guardar noticia</button>
-            <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
-          </div>
-        </form>
-      }
-      @if (message()) {
-        <p class="success">{{ message() }}</p>
-      }
       <app-data-table
         caption="Listado de noticias"
         [columns]="columns"
@@ -49,15 +36,27 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         (actionClick)="onAction($event)"
       />
     </section>
+    <app-modal [open]="formOpen()" [title]="editingId() ? 'Editar noticia' : 'Nueva noticia'" (closed)="closeForm()">
+      <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
+        <label>Título <input formControlName="title" /></label>
+        <label>Resumen <input formControlName="summary" /></label>
+        <label>Contenido <textarea formControlName="body"></textarea></label>
+        <label class="check-line"><input type="checkbox" formControlName="isPublished" /> Publicada</label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">Guardar noticia</button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
   `,
 })
 export class NewsAdminPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly query = signal('');
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly message = signal('');
   readonly columns: TableColumn[] = [
     { key: 'title', header: 'Título' },
     { key: 'summary', header: 'Resumen' },
@@ -97,18 +96,19 @@ export class NewsAdminPage {
       return lastValueFrom(this.http.post('/api/admin/cms/news', payload.body));
     },
     onSuccess: async () => {
-      this.formOpen.set(false);
-      this.editingId.set(null);
-      this.message.set('La noticia quedó guardada.');
+      this.closeForm();
       await this.invalidate();
+      await this.alerts.success('La noticia quedó guardada.');
     },
+    onError: async () => this.alerts.error('No fue posible guardar la noticia.'),
   }));
   readonly deleteMutation = injectMutation(() => ({
     mutationFn: (id: string) => lastValueFrom(this.http.delete(`/api/admin/cms/news/${id}`)),
     onSuccess: async () => {
-      this.message.set('La noticia quedó eliminada.');
       await this.invalidate();
+      await this.alerts.success('La noticia quedó eliminada.');
     },
+    onError: async () => this.alerts.error('No fue posible eliminar la noticia.'),
   }));
 
   setQuery(event: Event): void {
@@ -121,12 +121,18 @@ export class NewsAdminPage {
     this.formOpen.set(true);
   }
 
-  onAction(event: TableActionEvent): void {
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+  }
+
+  async onAction(event: TableActionEvent): Promise<void> {
     if (event.actionId === 'edit') {
       this.edit(event.rowId);
       return;
     }
-    if (confirm('¿Eliminar esta noticia?')) {
+    const confirmed = await this.alerts.confirmDelete('Esta noticia dejará de estar disponible en el portal.');
+    if (confirmed) {
       this.deleteMutation.mutate(event.rowId);
     }
   }

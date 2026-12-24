@@ -3,12 +3,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../core/alert.service';
 import { SchoolEvent } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-events-admin-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Eventos</h1>
@@ -26,21 +28,6 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
           <input [value]="query()" (input)="setQuery($event)" placeholder="Buscar" />
         </label>
       </div>
-      @if (formOpen()) {
-        <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
-          <label>Título <input formControlName="title" /></label>
-          <label>Descripción <textarea formControlName="description"></textarea></label>
-          <label>Fecha y hora <input type="datetime-local" formControlName="startsAtLocal" /></label>
-          <label>Lugar <input formControlName="location" /></label>
-          <div class="toolbar-actions">
-            <button type="submit" [disabled]="form.invalid">Guardar evento</button>
-            <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
-          </div>
-        </form>
-      }
-      @if (message()) {
-        <p class="success">{{ message() }}</p>
-      }
       <app-data-table
         caption="Listado de eventos"
         [columns]="columns"
@@ -49,15 +36,27 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         (actionClick)="onAction($event)"
       />
     </section>
+    <app-modal [open]="formOpen()" [title]="editingId() ? 'Editar evento' : 'Nuevo evento'" (closed)="closeForm()">
+      <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
+        <label>Título <input formControlName="title" /></label>
+        <label>Descripción <textarea formControlName="description"></textarea></label>
+        <label>Fecha y hora <input type="datetime-local" formControlName="startsAtLocal" /></label>
+        <label>Lugar <input formControlName="location" /></label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">Guardar evento</button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
   `,
 })
 export class EventsAdminPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly query = signal('');
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly message = signal('');
   readonly columns: TableColumn[] = [
     { key: 'title', header: 'Título' },
     { key: 'location', header: 'Lugar' },
@@ -107,18 +106,19 @@ export class EventsAdminPage {
       return lastValueFrom(this.http.post('/api/admin/cms/events', payload.body));
     },
     onSuccess: async () => {
-      this.formOpen.set(false);
-      this.editingId.set(null);
-      this.message.set('El evento quedó guardado.');
+      this.closeForm();
       await this.invalidate();
+      await this.alerts.success('El evento quedó guardado.');
     },
+    onError: async () => this.alerts.error('No fue posible guardar el evento.'),
   }));
   readonly deleteMutation = injectMutation(() => ({
     mutationFn: (id: string) => lastValueFrom(this.http.delete(`/api/admin/cms/events/${id}`)),
     onSuccess: async () => {
-      this.message.set('El evento quedó eliminado.');
       await this.invalidate();
+      await this.alerts.success('El evento quedó eliminado.');
     },
+    onError: async () => this.alerts.error('No fue posible eliminar el evento.'),
   }));
 
   setQuery(event: Event): void {
@@ -131,12 +131,18 @@ export class EventsAdminPage {
     this.formOpen.set(true);
   }
 
-  onAction(event: TableActionEvent): void {
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+  }
+
+  async onAction(event: TableActionEvent): Promise<void> {
     if (event.actionId === 'edit') {
       this.edit(event.rowId);
       return;
     }
-    if (confirm('¿Eliminar este evento?')) {
+    const confirmed = await this.alerts.confirmDelete('Este evento dejará de aparecer en la agenda pública.');
+    if (confirmed) {
       this.deleteMutation.mutate(event.rowId);
     }
   }

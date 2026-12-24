@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { AlertService } from '../core/alert.service';
 import { MenuDismiss } from '../core/menu-dismiss';
 import { UiStore } from '../core/ui.store';
 import { A11yMenu } from '../shared/a11y-menu';
@@ -37,7 +38,7 @@ import { A11yMenu } from '../shared/a11y-menu';
           <div class="user-menu-panel">
             <p>{{ auth.currentUser()?.role }}</p>
             <a routerLink="/">Portal institucional</a>
-            <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+            <button type="button" (click)="logout()">Cerrar sesión</button>
           </div>
         </details>
       </header>
@@ -65,9 +66,17 @@ export class CampusLayout implements OnInit {
   readonly auth = inject(AuthService);
   readonly ui = inject(UiStore);
   private readonly menus = inject(MenuDismiss);
+  private readonly alerts = inject(AlertService);
 
   ngOnInit(): void {
     this.ui.applyPreferences();
     this.menus.start();
+  }
+
+  async logout(): Promise<void> {
+    const confirmed = await this.alerts.confirmLogout();
+    if (confirmed) {
+      await this.auth.logout();
+    }
   }
 }

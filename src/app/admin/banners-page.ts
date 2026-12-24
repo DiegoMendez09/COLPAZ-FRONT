@@ -3,12 +3,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../core/alert.service';
 import { BannerItem } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-banners-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Banners</h1>
@@ -28,28 +30,6 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         </label>
       </div>
 
-      @if (formOpen()) {
-        <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
-          <label>Título <input formControlName="title" /></label>
-          <label>Resumen <input formControlName="summary" /></label>
-          <label>Imagen <input formControlName="imageUrl" /></label>
-          <label>Enlace <input formControlName="linkUrl" /></label>
-          <label>Texto del botón <input formControlName="callToAction" /></label>
-          <label>Orden <input type="number" formControlName="sortOrder" /></label>
-          <label>Publicación <input type="datetime-local" formControlName="publishedAtLocal" /></label>
-          <label>Despublicación <input type="datetime-local" formControlName="unpublishedAtLocal" /></label>
-          <label class="check-line"><input type="checkbox" formControlName="isVisible" /> Visible</label>
-          <div class="toolbar-actions">
-            <button type="submit" [disabled]="form.invalid">Guardar banner</button>
-            <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
-          </div>
-        </form>
-      }
-
-      @if (message()) {
-        <p class="success">{{ message() }}</p>
-      }
-
       <app-data-table
         caption="Listado de banners"
         [columns]="columns"
@@ -58,15 +38,32 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         (actionClick)="onAction($event)"
       />
     </section>
+    <app-modal [open]="formOpen()" [title]="editingId() ? 'Editar banner' : 'Nuevo banner'" (closed)="closeForm()">
+      <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
+        <label>Título <input formControlName="title" /></label>
+        <label>Resumen <input formControlName="summary" /></label>
+        <label>Imagen <input formControlName="imageUrl" /></label>
+        <label>Enlace <input formControlName="linkUrl" /></label>
+        <label>Texto del botón <input formControlName="callToAction" /></label>
+        <label>Orden <input type="number" formControlName="sortOrder" /></label>
+        <label>Publicación <input type="datetime-local" formControlName="publishedAtLocal" /></label>
+        <label>Despublicación <input type="datetime-local" formControlName="unpublishedAtLocal" /></label>
+        <label class="check-line"><input type="checkbox" formControlName="isVisible" /> Visible</label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">Guardar banner</button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
   `,
 })
 export class BannersPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly query = signal('');
   readonly formOpen = signal(false);
   readonly editingId = signal<string | null>(null);
-  readonly message = signal('');
   readonly columns: TableColumn[] = [
     { key: 'image', header: 'Imagen', kind: 'image' },
     { key: 'title', header: 'Título' },
@@ -123,25 +120,27 @@ export class BannersPage {
       return lastValueFrom(this.http.post('/api/admin/cms/banners', payload.body));
     },
     onSuccess: async () => {
-      this.formOpen.set(false);
-      this.editingId.set(null);
-      this.message.set('El banner quedó guardado.');
+      this.closeForm();
       await this.invalidate();
+      await this.alerts.success('El banner quedó guardado.');
     },
+    onError: async () => this.alerts.error('No fue posible guardar el banner.'),
   }));
   readonly toggleMutation = injectMutation(() => ({
     mutationFn: (id: string) => lastValueFrom(this.http.post(`/api/admin/cms/banners/${id}/toggle`, {})),
     onSuccess: async () => {
-      this.message.set('La visibilidad del banner quedó actualizada.');
       await this.invalidate();
+      await this.alerts.success('La visibilidad del banner quedó actualizada.');
     },
+    onError: async () => this.alerts.error('No fue posible cambiar la visibilidad del banner.'),
   }));
   readonly deleteMutation = injectMutation(() => ({
     mutationFn: (id: string) => lastValueFrom(this.http.delete(`/api/admin/cms/banners/${id}`)),
     onSuccess: async () => {
-      this.message.set('El banner quedó eliminado.');
       await this.invalidate();
+      await this.alerts.success('El banner quedó eliminado.');
     },
+    onError: async () => this.alerts.error('No fue posible eliminar el banner.'),
   }));
 
   setQuery(event: Event): void {
@@ -164,16 +163,29 @@ export class BannersPage {
     this.formOpen.set(true);
   }
 
-  onAction(event: TableActionEvent): void {
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.editingId.set(null);
+  }
+
+  async onAction(event: TableActionEvent): Promise<void> {
     if (event.actionId === 'edit') {
       this.edit(event.rowId);
       return;
     }
     if (event.actionId === 'toggle') {
-      this.toggleMutation.mutate(event.rowId);
+      const confirmed = await this.alerts.confirm(
+        'Cambiar visibilidad',
+        'El banner cambiará su visibilidad en la página de inicio.',
+        'Sí, cambiar',
+      );
+      if (confirmed) {
+        this.toggleMutation.mutate(event.rowId);
+      }
       return;
     }
-    if (confirm('¿Eliminar este banner?')) {
+    const confirmed = await this.alerts.confirmDelete('Este banner dejará de mostrarse en el portal.');
+    if (confirmed) {
       this.deleteMutation.mutate(event.rowId);
     }
   }

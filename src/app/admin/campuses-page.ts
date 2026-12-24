@@ -4,20 +4,39 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
+import { AlertService } from '../core/alert.service';
 import { CampusItem } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-campuses-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Sedes</h1>
       <p>Cree sedes, edítelas, desactívelas o márquelas en cierre temporal.</p>
     </header>
-    @if (auth.hasAnyRole(['Super Admin']) || editingId()) {
-      <form class="admin-board form-grid" [formGroup]="form" (ngSubmit)="save()">
-        <h2>{{ editingId() ? 'Editar sede' : 'Nueva sede' }}</h2>
+    <section class="admin-board">
+      <div class="admin-toolbar">
+        @if (auth.hasAnyRole(['Super Admin'])) {
+          <button type="button" class="btn-add" (click)="startCreate()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Agregar
+          </button>
+        }
+        <p class="muted">Las sedes oficiales quedan disponibles para consulta y pruebas por campus.</p>
+      </div>
+      <app-data-table
+        caption="Sedes institucionales"
+        [columns]="columns"
+        [rows]="rows()"
+        emptyText="No hay sedes cargadas."
+        (actionClick)="onAction($event)"
+      />
+    </section>
+    <app-modal [open]="formOpen()" [title]="editingId() ? 'Editar sede' : 'Nueva sede'" (closed)="closeForm()">
+      <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
         <label>Nombre <input formControlName="name" /></label>
         <label>Código DANE <input formControlName="daneCode" /></label>
         <label>Zona
@@ -38,36 +57,21 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
             <option value="Inactiva">Inactiva</option>
           </select>
         </label>
-        <button type="submit" [disabled]="form.invalid">{{ editingId() ? 'Guardar cambios' : 'Crear sede' }}</button>
-        @if (editingId()) {
-          <button type="button" class="btn-secondary" (click)="resetForm()">Cancelar</button>
-        }
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">{{ editingId() ? 'Guardar cambios' : 'Crear sede' }}</button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
       </form>
-    }
-    @if (message()) {
-      <p class="success">{{ message() }}</p>
-    }
-    @if (error()) {
-      <p class="alert">{{ error() }}</p>
-    }
-    <section class="admin-board" style="margin-top: 1.2rem;">
-      <app-data-table
-        caption="Sedes institucionales"
-        [columns]="columns"
-        [rows]="rows()"
-        emptyText="No hay sedes cargadas."
-        (actionClick)="onAction($event)"
-      />
-    </section>
+    </app-modal>
   `,
 })
 export class CampusesPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly auth = inject(AuthService);
   readonly editingId = signal<string | null>(null);
-  readonly message = signal('');
-  readonly error = signal('');
+  readonly formOpen = signal(false);
   readonly columns: TableColumn[] = [
     { key: 'name', header: 'Sede' },
     { key: 'dane', header: 'Código DANE' },
@@ -101,20 +105,21 @@ export class CampusesPage {
         : lastValueFrom(this.http.post<CampusItem>('/api/admin/campuses', payload));
     },
     onSuccess: async () => {
-      this.message.set(this.editingId() ? 'La sede quedó actualizada.' : 'La sede quedó creada.');
-      this.error.set('');
-      this.resetForm();
+      const updated = this.editingId() !== null;
+      this.closeForm();
       await this.queryClient.invalidateQueries({ queryKey: ['admin-campuses'] });
+      await this.alerts.success(updated ? 'La sede quedó actualizada.' : 'La sede quedó creada.');
     },
-    onError: () => this.error.set('No fue posible guardar la sede.'),
+    onError: async () => this.alerts.error('No fue posible guardar la sede.'),
   }));
   readonly statusMutation = injectMutation(() => ({
     mutationFn: (input: { id: string; status: string }) =>
       lastValueFrom(this.http.post<CampusItem>(`/api/admin/campuses/${input.id}/status`, { status: input.status })),
     onSuccess: async () => {
-      this.message.set('El estado de la sede quedó actualizado.');
       await this.queryClient.invalidateQueries({ queryKey: ['admin-campuses'] });
+      await this.alerts.success('El estado de la sede quedó actualizado.');
     },
+    onError: async () => this.alerts.error('No fue posible cambiar el estado de la sede.'),
   }));
   readonly rows = computed<TableRow[]>(() =>
     (this.campusesQuery.data() ?? []).map((campus) => ({
@@ -146,6 +151,16 @@ export class CampusesPage {
     this.saveMutation.mutate();
   }
 
+  startCreate(): void {
+    this.resetForm();
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
+    this.resetForm();
+  }
+
   resetForm(): void {
     this.editingId.set(null);
     this.form.reset({
@@ -162,7 +177,7 @@ export class CampusesPage {
     });
   }
 
-  onAction(event: TableActionEvent): void {
+  async onAction(event: TableActionEvent): Promise<void> {
     const campus = (this.campusesQuery.data() ?? []).find((item) => item.id === event.rowId);
     if (!campus) {
       return;
@@ -182,10 +197,18 @@ export class CampusesPage {
         status: campus.status,
         isMain: campus.isMain,
       });
+      this.formOpen.set(true);
       return;
     }
 
     const status = event.actionId === 'activate' ? 'Activa' : event.actionId === 'pause' ? 'Cierre temporal' : 'Inactiva';
-    this.statusMutation.mutate({ id: campus.id, status });
+    const confirmed = await this.alerts.confirm(
+      'Cambiar estado de la sede',
+      `La sede ${campus.name} quedará en estado ${status}.`,
+      'Sí, cambiar estado',
+    );
+    if (confirmed) {
+      this.statusMutation.mutate({ id: campus.id, status });
+    }
   }
 }

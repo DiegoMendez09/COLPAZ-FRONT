@@ -3,12 +3,14 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../core/alert.service';
 import { CoexistenceCase, StudentOption } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-coexistence-admin-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Convivencia</h1>
@@ -16,7 +18,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
     </header>
     <section class="admin-board">
       <div class="admin-toolbar">
-        <button type="button" class="btn-add" (click)="formOpen.set(!formOpen())">
+        <button type="button" class="btn-add" (click)="openForm()">
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
           Agregar
         </button>
@@ -26,36 +28,6 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
           <input [value]="query()" (input)="setQuery($event)" placeholder="Buscar" />
         </label>
       </div>
-      @if (formOpen()) {
-        <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
-          <label>
-            Estudiante
-            <select formControlName="studentUserId">
-              <option value="">Sin estudiante asociado</option>
-              @for (student of studentsQuery.data() ?? []; track student.id) {
-                <option [value]="student.id">{{ student.displayName }}</option>
-              }
-            </select>
-          </label>
-          <label>
-            Tipo
-            <select formControlName="situationType">
-              <option value="TypeI">Tipo I</option>
-              <option value="TypeII">Tipo II</option>
-              <option value="TypeIII">Tipo III</option>
-            </select>
-          </label>
-          <label>Resumen <input formControlName="summary" /></label>
-          <label>Detalle <textarea formControlName="details"></textarea></label>
-          <div class="toolbar-actions">
-            <button type="submit" [disabled]="form.invalid">Guardar caso</button>
-            <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
-          </div>
-        </form>
-      }
-      @if (message()) {
-        <p class="success">{{ message() }}</p>
-      }
       <app-data-table
         caption="Casos de convivencia"
         [columns]="columns"
@@ -64,14 +36,41 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         (actionClick)="onAction($event)"
       />
     </section>
+    <app-modal [open]="formOpen()" title="Nuevo caso de convivencia" (closed)="closeForm()">
+      <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
+        <label>
+          Estudiante
+          <select formControlName="studentUserId">
+            <option value="">Sin estudiante asociado</option>
+            @for (student of studentsQuery.data() ?? []; track student.id) {
+              <option [value]="student.id">{{ student.displayName }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Tipo
+          <select formControlName="situationType">
+            <option value="TypeI">Tipo I</option>
+            <option value="TypeII">Tipo II</option>
+            <option value="TypeIII">Tipo III</option>
+          </select>
+        </label>
+        <label>Resumen <input formControlName="summary" /></label>
+        <label>Detalle <textarea formControlName="details"></textarea></label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">Guardar caso</button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
   `,
 })
 export class CoexistenceAdminPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly query = signal('');
   readonly formOpen = signal(false);
-  readonly message = signal('');
   readonly columns: TableColumn[] = [
     { key: 'student', header: 'Estudiante' },
     { key: 'type', header: 'Tipo' },
@@ -119,23 +118,33 @@ export class CoexistenceAdminPage {
     mutationFn: (payload: { studentUserId: string | null; situationType: string; summary: string; details: string }) =>
       lastValueFrom(this.http.post('/api/admin/coexistence/cases', payload)),
     onSuccess: async () => {
-      this.form.reset({ studentUserId: '', situationType: 'TypeI', summary: '', details: '' });
-      this.formOpen.set(false);
-      this.message.set('El caso de convivencia quedó registrado.');
+      this.closeForm();
       await this.queryClient.invalidateQueries({ queryKey: ['admin-coexistence-cases'] });
+      await this.alerts.success('El caso de convivencia quedó registrado.');
     },
+    onError: async () => this.alerts.error('No fue posible guardar el caso de convivencia.'),
   }));
   readonly closeMutation = injectMutation(() => ({
     mutationFn: (id: string) =>
       lastValueFrom(this.http.put(`/api/admin/coexistence/cases/${id}`, { status: 'Closed', actionsTaken: 'Caso cerrado desde el panel.' })),
     onSuccess: async () => {
-      this.message.set('El caso de convivencia quedó cerrado.');
       await this.queryClient.invalidateQueries({ queryKey: ['admin-coexistence-cases'] });
+      await this.alerts.success('El caso de convivencia quedó cerrado.');
     },
+    onError: async () => this.alerts.error('No fue posible cerrar el caso de convivencia.'),
   }));
 
   setQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  openForm(): void {
+    this.form.reset({ studentUserId: '', situationType: 'TypeI', summary: '', details: '' });
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
   }
 
   save(): void {
@@ -148,8 +157,16 @@ export class CoexistenceAdminPage {
     });
   }
 
-  onAction(event: TableActionEvent): void {
-    if (event.actionId === 'close') {
+  async onAction(event: TableActionEvent): Promise<void> {
+    if (event.actionId !== 'close') {
+      return;
+    }
+    const confirmed = await this.alerts.confirm(
+      'Cerrar caso',
+      'El caso de convivencia quedará cerrado.',
+      'Sí, cerrar caso',
+    );
+    if (confirmed) {
       this.closeMutation.mutate(event.rowId);
     }
   }

@@ -3,12 +3,14 @@ import { HttpClient } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AlertService } from '../core/alert.service';
 import { CounselingNote, StudentOption } from '../core/models';
+import { AppModal } from '../shared/app-modal';
 import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-counseling-page',
-  imports: [ReactiveFormsModule, DataTable],
+  imports: [ReactiveFormsModule, DataTable, AppModal],
   template: `
     <header class="admin-page-head">
       <h1>Psicoorientación</h1>
@@ -16,7 +18,7 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
     </header>
     <section class="admin-board">
       <div class="admin-toolbar">
-        <button type="button" class="btn-add" (click)="formOpen.set(!formOpen())">
+        <button type="button" class="btn-add" (click)="openForm()">
           <i class="fa-solid fa-plus" aria-hidden="true"></i>
           Agregar
         </button>
@@ -26,31 +28,6 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
           <input [value]="query()" (input)="setQuery($event)" placeholder="Buscar" />
         </label>
       </div>
-      @if (formOpen()) {
-        <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
-          <label>
-            Estudiante
-            <select formControlName="studentUserId">
-              <option value="">Seleccione un estudiante</option>
-              @for (student of studentsQuery.data() ?? []; track student.id) {
-                <option [value]="student.id">{{ student.displayName }}</option>
-              }
-            </select>
-          </label>
-          <label>Resumen <input formControlName="summary" /></label>
-          <label>Detalle <textarea formControlName="details"></textarea></label>
-          <div class="toolbar-actions">
-            <button type="submit" [disabled]="form.invalid">
-              <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-              Guardar nota
-            </button>
-            <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
-          </div>
-        </form>
-      }
-      @if (message()) {
-        <p class="success">{{ message() }}</p>
-      }
       <app-data-table
         caption="Notas de seguimiento"
         [columns]="columns"
@@ -58,14 +35,36 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
         emptyText="No hay notas de seguimiento."
       />
     </section>
+    <app-modal [open]="formOpen()" title="Nueva nota de seguimiento" (closed)="closeForm()">
+      <form class="form-grid banner-form" [formGroup]="form" (ngSubmit)="save()">
+        <label>
+          Estudiante
+          <select formControlName="studentUserId">
+            <option value="">Seleccione un estudiante</option>
+            @for (student of studentsQuery.data() ?? []; track student.id) {
+              <option [value]="student.id">{{ student.displayName }}</option>
+            }
+          </select>
+        </label>
+        <label>Resumen <input formControlName="summary" /></label>
+        <label>Detalle <textarea formControlName="details"></textarea></label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="form.invalid">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            Guardar nota
+          </button>
+          <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
   `,
 })
 export class CounselingPage {
   private readonly http = inject(HttpClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly alerts = inject(AlertService);
   readonly query = signal('');
   readonly formOpen = signal(false);
-  readonly message = signal('');
   readonly columns: TableColumn[] = [
     { key: 'student', header: 'Estudiante' },
     { key: 'summary', header: 'Resumen' },
@@ -103,15 +102,24 @@ export class CounselingPage {
     mutationFn: (payload: ReturnType<CounselingPage['form']['getRawValue']>) =>
       lastValueFrom(this.http.post<CounselingNote>('/api/admin/counseling/notes', payload)),
     onSuccess: async () => {
-      this.form.reset({ studentUserId: '', summary: '', details: '' });
-      this.formOpen.set(false);
-      this.message.set('La nota de seguimiento quedó registrada.');
+      this.closeForm();
       await this.queryClient.invalidateQueries({ queryKey: ['admin-counseling-notes'] });
+      await this.alerts.success('La nota de seguimiento quedó registrada.');
     },
+    onError: async () => this.alerts.error('No fue posible guardar la nota de seguimiento.'),
   }));
 
   setQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  openForm(): void {
+    this.form.reset({ studentUserId: '', summary: '', details: '' });
+    this.formOpen.set(true);
+  }
+
+  closeForm(): void {
+    this.formOpen.set(false);
   }
 
   save(): void {

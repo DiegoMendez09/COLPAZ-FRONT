@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { AlertService } from '../core/alert.service';
 import { CampusScopeStore } from '../core/campus-scope.store';
 import { MenuDismiss } from '../core/menu-dismiss';
 import { UiStore } from '../core/ui.store';
@@ -25,7 +26,7 @@ import { A11yMenu } from '../shared/a11y-menu';
             <div class="user-menu-panel">
               <p>{{ auth.currentUser()?.role }}</p>
               <a routerLink="/">Volver al portal</a>
-              <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+              <button type="button" (click)="logout()">Cerrar sesión</button>
             </div>
           </details>
         </div>
@@ -123,6 +124,7 @@ export class AdminLayout implements OnInit {
   readonly auth = inject(AuthService);
   readonly ui = inject(UiStore);
   readonly scope = inject(CampusScopeStore);
+  private readonly alerts = inject(AlertService);
   private readonly menus = inject(MenuDismiss);
   private readonly router = inject(Router);
   readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
@@ -140,6 +142,13 @@ export class AdminLayout implements OnInit {
     const role = this.auth.currentUser()?.role;
     if (role === 'Profesor' || role === 'Estudiante') {
       void this.router.navigateByUrl(this.auth.homeForRole(role));
+    }
+  }
+
+  async logout(): Promise<void> {
+    const confirmed = await this.alerts.confirmLogout();
+    if (confirmed) {
+      await this.auth.logout();
     }
   }
 }

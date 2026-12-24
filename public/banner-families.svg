@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" role="img" aria-label="Reunión de familias">
+  <rect width="1600" height="640" fill="#163a73"/>
+  <rect y="420" width="1600" height="220" fill="#0b2a5b"/>
+  <circle cx="420" cy="250" r="70" fill="#f5f1e6"/>
+  <circle cx="560" cy="230" r="82" fill="#c9a227"/>
+  <circle cx="710" cy="255" r="68" fill="#f5f1e6"/>
+  <path d="M330 430 C350 330 490 330 510 430 Z" fill="#f5f1e6"/>
+  <path d="M470 430 C500 310 640 310 670 430 Z" fill="#c9a227"/>
+  <path d="M640 430 C660 340 780 340 800 430 Z" fill="#f5f1e6"/>
+  <rect x="980" y="180" width="420" height="260" rx="18" fill="#ffffff" opacity="0.14"/>
+  <rect x="1040" y="230" width="300" height="18" rx="9" fill="#c9a227"/>
+  <rect x="1040" y="270" width="240" height="14" rx="7" fill="#ffffff" opacity="0.7"/>
+  <rect x="1040" y="304" width="270" height="14" rx="7" fill="#ffffff" opacity="0.7"/>
+</svg>

@@ -1,0 +1,113 @@
+import { Component, OnInit, computed, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth.service';
+import { UiStore } from '../core/ui.store';
+import { SiteFooter } from '../shared/site-footer';
+import { A11yMenu } from '../shared/a11y-menu';
+
+@Component({
+  selector: 'app-admin-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SiteFooter, A11yMenu],
+  template: `
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="admin-shell cms-admin">
+      <div class="admin-topbar">
+        <div class="admin-topbar-inner">
+          <span>Campus institucional</span>
+          <details class="user-menu">
+            <summary>
+              <i class="fa-solid fa-user" aria-hidden="true"></i>
+              {{ auth.currentUser()?.displayName }}
+            </summary>
+            <div class="user-menu-panel">
+              <p>{{ auth.currentUser()?.role }}</p>
+              <a routerLink="/">Volver al portal</a>
+              <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <header class="admin-brandbar">
+        <div class="admin-brandbar-inner">
+          <a routerLink="/admin" class="brand">
+            <img src="logo-nsp.png" alt="Logo institucional" />
+            <div>
+              <strong>Nuestra Señora de la Paz</strong>
+              <span>Administración de contenidos</span>
+              <small>Institución Educativa Técnica</small>
+            </div>
+          </a>
+        </div>
+      </header>
+      <div class="admin-menubar">
+        <button
+          type="button"
+          class="menu-toggle admin-menu-toggle"
+          [attr.aria-expanded]="ui.adminMenuOpen()"
+          aria-controls="menu-admin"
+          (click)="ui.toggleAdminMenu()"
+        >
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+          Menú
+        </button>
+        <nav id="menu-admin" class="admin-nav cms-nav" [class.open]="ui.adminMenuOpen()" aria-label="Administración">
+          <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="ui.closeMenus()">
+            <i class="fa-solid fa-house" aria-hidden="true"></i> Inicio
+          </a>
+          @if (canSeeCms()) {
+            <details class="nav-drop">
+              <summary><i class="fa-solid fa-images" aria-hidden="true"></i> Contenidos</summary>
+              <div>
+                <a routerLink="/admin/cms/banners" routerLinkActive="active" (click)="ui.closeMenus()">Banners</a>
+                <a routerLink="/admin/cms/news" routerLinkActive="active" (click)="ui.closeMenus()">Noticias</a>
+                <a routerLink="/admin/cms/events" routerLinkActive="active" (click)="ui.closeMenus()">Eventos</a>
+              </div>
+            </details>
+          }
+          @if (canSeeAcademic()) {
+            <details class="nav-drop">
+              <summary><i class="fa-solid fa-book-open" aria-hidden="true"></i> Académico</summary>
+              <div>
+                <a routerLink="/admin/academic" routerLinkActive="active" (click)="ui.closeMenus()">Estructura y cursos</a>
+                <a routerLink="/admin/schedule" routerLinkActive="active" (click)="ui.closeMenus()">Horario</a>
+              </div>
+            </details>
+          }
+          @if (canSeeTreasury()) {
+            <a routerLink="/admin/treasury" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-coins" aria-hidden="true"></i> Tesorería
+            </a>
+          }
+          @if (canSeeCounseling()) {
+            <a routerLink="/admin/counseling" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-comments" aria-hidden="true"></i> Psicoorientación
+            </a>
+          }
+          @if (canSeeUsers()) {
+            <a routerLink="/admin/users" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Admin
+            </a>
+          }
+        </nav>
+      </div>
+      <main id="contenido" class="admin-main" tabindex="-1">
+        <router-outlet />
+      </main>
+      <app-site-footer />
+      <app-a11y-menu />
+    </div>
+  `,
+})
+export class AdminLayout implements OnInit {
+  readonly auth = inject(AuthService);
+  readonly ui = inject(UiStore);
+  readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Profesor', 'Estudiante']));
+  readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Tesorero']));
+  readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Psicoorientadora']));
+  readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
+  readonly canSeeCms = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
+
+  ngOnInit(): void {
+    this.ui.applyPreferences();
+  }
+}

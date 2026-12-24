@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 640" role="img" aria-label="Feria de la ciencia">
+  <rect width="1600" height="640" fill="#0e3b4f"/>
+  <circle cx="240" cy="160" r="120" fill="#c9a227" opacity="0.25"/>
+  <circle cx="1320" cy="480" r="180" fill="#1d4f91" opacity="0.45"/>
+  <rect x="180" y="220" width="220" height="260" rx="16" fill="#f5f1e6"/>
+  <rect x="430" y="180" width="220" height="300" rx="16" fill="#e8eef7"/>
+  <rect x="680" y="250" width="220" height="230" rx="16" fill="#f5f1e6"/>
+  <circle cx="290" cy="300" r="36" fill="#0b2a5b"/>
+  <rect x="500" y="250" width="80" height="140" fill="#c9a227"/>
+  <polygon points="790,250 850,180 910,250" fill="#1f6b3a"/>
+  <rect x="1040" y="160" width="360" height="340" rx="20" fill="#071c3d"/>
+  <circle cx="1220" cy="300" r="70" fill="none" stroke="#c9a227" stroke-width="10"/>
+  <path d="M1220 230 v140 M1150 300 h140" stroke="#c9a227" stroke-width="8"/>
+</svg>

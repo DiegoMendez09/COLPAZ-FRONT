@@ -39,11 +39,16 @@ interface CalendarDay {
             [class.today]="day.isToday"
             [class.selected]="day.key === selectedKey()"
             [class.has-items]="day.entries.length > 0"
+            [attr.aria-label]="dayAria(day)"
+            [attr.aria-pressed]="day.key === selectedKey()"
             (click)="selectDay(day.key)"
           >
-            <span>{{ day.label }}</span>
-            @if (day.entries.length > 0) {
-              <small>{{ day.entries.length }}</small>
+            <span class="calendar-day-number">{{ day.label }}</span>
+            @for (entry of day.entries.slice(0, 2); track entry.id) {
+              <span class="calendar-day-event">{{ entry.title }}</span>
+            }
+            @if (day.entries.length > 2) {
+              <span class="calendar-day-more">+{{ day.entries.length - 2 }}</span>
             }
           </button>
         }
@@ -76,9 +81,10 @@ export class InteractiveCalendar {
   readonly visibleMonth = signal(this.startOfMonth(new Date()));
   readonly selectedKey = signal(this.toKey(new Date()));
 
-  readonly monthLabel = computed(() =>
-    this.visibleMonth().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }),
-  );
+  readonly monthLabel = computed(() => {
+    const label = this.visibleMonth().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  });
 
   readonly days = computed<CalendarDay[]>(() => {
     const month = this.visibleMonth();
@@ -121,6 +127,14 @@ export class InteractiveCalendar {
   selectDay(key: string): void {
     this.selectedKey.set(key);
     this.daySelected.emit(key);
+  }
+
+  dayAria(day: CalendarDay): string {
+    const count = day.entries.length;
+    if (count === 0) {
+      return `Día ${day.label}`;
+    }
+    return `Día ${day.label}, ${count} ${count === 1 ? 'actividad' : 'actividades'}`;
   }
 
   private groupEntries(): Map<string, CalendarEntry[]> {

@@ -1796,8 +1796,8 @@ body.high-contrast .modal-close {
 
 .calendar-toolbar h2 {
   margin: 0;
-  text-transform: capitalize;
   font-size: 1.2rem;
+  color: var(--navy);
 }
 
 .calendar-weekdays,
@@ -1813,41 +1813,94 @@ body.high-contrast .modal-close {
   color: var(--navy);
 }
 
-.calendar-day {
-  min-height: 4.2rem;
-  border: 1px solid var(--line);
+button.calendar-day,
+button.calendar-day:hover,
+button.calendar-day:focus {
+  min-height: 5.4rem;
+  width: 100%;
+  border: 1px solid #c9d4e5;
   border-radius: 10px;
   background: #fff;
+  color: var(--navy);
   display: grid;
   align-content: start;
-  justify-items: start;
+  justify-items: stretch;
   gap: 0.2rem;
   padding: 0.4rem;
   cursor: pointer;
+  font-weight: 600;
 }
 
-.calendar-day.outside {
-  opacity: 0.45;
-}
-
-.calendar-day.today {
-  border-color: var(--gold);
-}
-
-.calendar-day.selected,
-.calendar-day.has-items {
+button.calendar-day:hover,
+button.calendar-day:focus {
   background: #eef4fb;
+  color: var(--navy);
 }
 
-.calendar-day.selected {
-  outline: 2px solid var(--navy);
+button.calendar-day.outside,
+button.calendar-day.outside:hover,
+button.calendar-day.outside:focus {
+  background: #f7f8fa;
+  color: #6b7280;
 }
 
-.calendar-day small {
+.calendar-day-number {
+  justify-self: start;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+button.calendar-day.today,
+button.calendar-day.today:hover,
+button.calendar-day.today:focus {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+button.calendar-day.has-items,
+button.calendar-day.has-items:hover,
+button.calendar-day.has-items:focus {
+  background: #fff8e8;
+  border-color: #e0c56a;
+}
+
+button.calendar-day.selected,
+button.calendar-day.selected:hover,
+button.calendar-day.selected:focus {
   background: var(--navy);
+  border-color: var(--navy);
   color: #fff;
-  border-radius: 999px;
-  padding: 0 0.4rem;
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.calendar-day-event,
+.calendar-day-more {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  border-radius: 6px;
+  padding: 0.12rem 0.3rem;
+}
+
+.calendar-day-event {
+  background: #0f6cbf;
+  color: #fff;
+}
+
+.calendar-day-more {
+  color: inherit;
+  padding-left: 0.15rem;
+}
+
+button.calendar-day.selected .calendar-day-event {
+  background: var(--gold);
+  color: var(--navy-dark);
 }
 
 .calendar-detail,
@@ -1885,16 +1938,46 @@ body.high-contrast .modal-close {
 }
 
 body.high-contrast .interactive-calendar,
-body.high-contrast .calendar-day {
+body.high-contrast button.calendar-day,
+body.high-contrast button.calendar-day:hover,
+body.high-contrast button.calendar-day:focus {
   background: #111;
   color: #fff;
   border-color: #fff;
 }
 
+body.high-contrast button.calendar-day.selected,
+body.high-contrast button.calendar-day.selected:hover {
+  background: #fff;
+  color: #000;
+}
+
 @media (max-width: 860px) {
-  .calendar-day {
-    min-height: 3.2rem;
+  button.calendar-day,
+  button.calendar-day:hover,
+  button.calendar-day:focus {
+    min-height: 3.6rem;
     padding: 0.25rem;
+  }
+
+  .calendar-day-event,
+  .calendar-day-more {
+    display: none;
+  }
+
+  button.calendar-day.has-items .calendar-day-number::after {
+    content: "";
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-left: 0.25rem;
+    border-radius: 50%;
+    background: #0f6cbf;
+    vertical-align: middle;
+  }
+
+  button.calendar-day.selected .calendar-day-number::after {
+    background: var(--gold);
   }
 
   .calendar-summary {

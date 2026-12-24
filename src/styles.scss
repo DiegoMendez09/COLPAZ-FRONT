@@ -1821,6 +1821,20 @@ body.high-contrast .modal-close {
   gap: 0.8rem;
 }
 
+.calendar-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.calendar-views button.btn-secondary.active,
+.calendar-views button.btn-secondary.active:hover,
+.calendar-views button.btn-secondary.active:focus {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+}
+
 .calendar-toolbar h2 {
   margin: 0;
   font-size: 1.2rem;
@@ -1843,7 +1857,7 @@ body.high-contrast .modal-close {
 button.calendar-day,
 button.calendar-day:hover,
 button.calendar-day:focus {
-  min-height: 5.4rem;
+  min-height: 6.4rem;
   width: 100%;
   border: 1px solid #c9d4e5;
   border-radius: 10px;
@@ -1901,8 +1915,14 @@ button.calendar-day.selected:focus {
   outline-offset: 1px;
 }
 
-.calendar-day-event,
-.calendar-day-more {
+.calendar-day-events {
+  display: grid;
+  gap: 0.18rem;
+  max-height: 4.6rem;
+  overflow: auto;
+}
+
+.calendar-day-event {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1915,14 +1935,99 @@ button.calendar-day.selected:focus {
   padding: 0.12rem 0.3rem;
 }
 
-.calendar-day-event {
-  background: #0f6cbf;
+.calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.calendar-week-col {
+  min-height: 16rem;
+  border: 1px solid #c9d4e5;
+  border-radius: 10px;
+  background: #fff;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.calendar-week-col.today {
+  border-color: var(--gold);
+}
+
+.calendar-week-col.selected {
+  outline: 2px solid var(--navy);
+}
+
+button.calendar-week-head,
+button.calendar-week-head:hover,
+button.calendar-week-head:focus {
+  width: 100%;
+  min-height: auto;
+  border-radius: 10px 10px 0 0;
+  background: #eef4fb;
+  color: var(--navy);
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem;
+}
+
+.calendar-week-col.selected button.calendar-week-head,
+.calendar-week-col.selected button.calendar-week-head:hover {
+  background: var(--navy);
   color: #fff;
 }
 
-.calendar-day-more {
+.calendar-week-body {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.4rem;
+}
+
+.calendar-week-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.calendar-chip {
+  background: #0f6cbf;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.35rem 0.45rem;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.calendar-chip small,
+.calendar-chip strong,
+.calendar-chip p {
+  margin: 0;
   color: inherit;
-  padding-left: 0.15rem;
+}
+
+.calendar-day-view {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.calendar-hour {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr;
+  gap: 0.6rem;
+  min-height: 3.2rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.35rem;
+}
+
+.calendar-hour > span {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.calendar-day-event {
+  background: #0f6cbf;
+  color: #fff;
 }
 
 button.calendar-day.selected .calendar-day-event {
@@ -1979,32 +2084,45 @@ body.high-contrast button.calendar-day.selected:hover {
   color: #000;
 }
 
+body.high-contrast .calendar-week-col,
+body.high-contrast .calendar-chip,
+body.high-contrast button.calendar-week-head,
+body.high-contrast button.calendar-week-head:hover,
+body.high-contrast button.calendar-week-head:focus {
+  background: #111;
+  color: #fff;
+  border-color: #fff;
+}
+
+body.high-contrast .calendar-week-col.selected button.calendar-week-head,
+body.high-contrast .calendar-week-col.selected button.calendar-week-head:hover {
+  background: #fff;
+  color: #000;
+}
+
 @media (max-width: 860px) {
   button.calendar-day,
   button.calendar-day:hover,
   button.calendar-day:focus {
-    min-height: 3.6rem;
+    min-height: 5.4rem;
     padding: 0.25rem;
   }
 
-  .calendar-day-event,
-  .calendar-day-more {
-    display: none;
+  .calendar-day-events {
+    max-height: 3.6rem;
   }
 
-  button.calendar-day.has-items .calendar-day-number::after {
-    content: "";
-    display: inline-block;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-left: 0.25rem;
-    border-radius: 50%;
-    background: #0f6cbf;
-    vertical-align: middle;
+  .calendar-day-event {
+    font-size: 0.62rem;
+    padding: 0.08rem 0.18rem;
   }
 
-  button.calendar-day.selected .calendar-day-number::after {
-    background: var(--gold);
+  .calendar-week {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-week-col {
+    min-height: auto;
   }
 
   .calendar-summary {

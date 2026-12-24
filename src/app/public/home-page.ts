@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
-import { BannerItem, PublicHome } from '../core/models';
+import { BannerItem, CalendarEntry, PublicHome } from '../core/models';
+import { InteractiveCalendar } from '../shared/interactive-calendar';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, InteractiveCalendar],
   template: `
     <section class="banner-carousel" aria-roledescription="carrusel" aria-label="Banners de inicio">
       @if (currentBanner(); as banner) {
@@ -101,20 +102,16 @@ import { BannerItem, PublicHome } from '../core/models';
         </div>
 
         <div class="section-title">
-          <h2>Próximos eventos</h2>
+          <h2>Calendario de eventos</h2>
           <hr />
+          <p class="lead">Toque un día para ver los eventos que la institución va publicando.</p>
         </div>
-        <div class="grid-2">
-          @for (event of data.events; track event.id) {
-            <article class="card">
-              <h3>{{ event.title }}</h3>
-              <p>{{ event.description }}</p>
-              <small>{{ event.startsAtUtc | date: 'medium' }} · {{ event.location }}</small>
-            </article>
-          } @empty {
-            <p>No hay eventos programados.</p>
-          }
-        </div>
+        <app-interactive-calendar
+          [entries]="eventEntries()"
+          caption="Calendario de eventos institucionales"
+          emptyText="No hay eventos este día."
+          openLabel="Ver eventos"
+        />
       }
     </div>
   `,
@@ -127,6 +124,15 @@ export class HomePage {
     queryFn: () => lastValueFrom(this.http.get<PublicHome>('/api/public/home')),
   }));
   readonly banners = computed<BannerItem[]>(() => this.homeQuery.data()?.banners ?? []);
+  readonly eventEntries = computed<CalendarEntry[]>(() =>
+    (this.homeQuery.data()?.events ?? []).map((event) => ({
+      id: event.id,
+      title: event.title,
+      detail: `${event.location}. ${event.description}`,
+      when: event.startsAtUtc,
+      href: '/eventos',
+    })),
+  );
   readonly currentBanner = computed(() => {
     const items = this.banners();
     if (items.length === 0) {

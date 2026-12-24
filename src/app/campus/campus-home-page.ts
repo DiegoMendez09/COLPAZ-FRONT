@@ -21,6 +21,7 @@ import { CourseListItem } from '../core/models';
     <section class="moodle-quick">
       <a routerLink="/campus/courses"><i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos</a>
       <a routerLink="/campus/schedule"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario</a>
+      <a routerLink="/campus/calendar"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Calendario</a>
     </section>
     <section class="moodle-cards">
       @for (course of courses(); track course.id) {

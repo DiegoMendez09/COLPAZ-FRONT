@@ -57,6 +57,9 @@ import { A11yMenu } from '../shared/a11y-menu';
           <a routerLink="/campus/schedule" routerLinkActive="active" (click)="ui.closeMenus()">
             <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario
           </a>
+          <a routerLink="/campus/calendar" routerLinkActive="active" (click)="ui.closeMenus()">
+            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Calendario
+          </a>
           @if (canSeeSena()) {
             <a routerLink="/campus/sena" routerLinkActive="active" (click)="ui.closeMenus()">
               <i class="fa-solid fa-bolt" aria-hidden="true"></i> Convenio SENA

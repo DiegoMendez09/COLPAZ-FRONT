@@ -107,6 +107,18 @@ export const routes: Routes = [
         title: 'Matrículas',
       },
       {
+        path: 'academic/periods',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./admin/periods-page').then((m) => m.PeriodsPage),
+        title: 'Periodos académicos',
+      },
+      {
+        path: 'calendar',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./campus/calendar-page').then((m) => m.CalendarPage),
+        title: 'Calendario',
+      },
+      {
         path: 'academic/courses',
         canActivate: [roleGuard(['Coordinador', 'Rector'])],
         loadComponent: () => import('./admin/academic-crud-page').then((m) => m.AcademicCrudPage),
@@ -221,6 +233,11 @@ export const routes: Routes = [
         path: 'schedule',
         loadComponent: () => import('./admin/schedule-page').then((m) => m.SchedulePage),
         title: 'Horario',
+      },
+      {
+        path: 'calendar',
+        loadComponent: () => import('./campus/calendar-page').then((m) => m.CalendarPage),
+        title: 'Calendario',
       },
       {
         path: 'sena',

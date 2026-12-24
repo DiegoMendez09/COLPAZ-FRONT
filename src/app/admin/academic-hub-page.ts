@@ -50,6 +50,16 @@ import { RouterLink } from '@angular/router';
         <p>Bloques semanales por grupo.</p>
         <a routerLink="/admin/schedule" class="btn">Abrir</a>
       </article>
+      <article class="card">
+        <h2>Periodos académicos</h2>
+        <p>Periodos del año lectivo para las actividades.</p>
+        <a routerLink="/admin/academic/periods" class="btn">Abrir</a>
+      </article>
+      <article class="card">
+        <h2>Calendario</h2>
+        <p>Actividades publicadas por los docentes.</p>
+        <a routerLink="/admin/calendar" class="btn">Abrir</a>
+      </article>
     </section>
   `,
 })

@@ -106,6 +106,31 @@ export interface CourseListItem {
   subjectId: string;
 }
 
+export interface AcademicPeriodItem {
+  id: string;
+  name: string;
+  schoolYear: number;
+  order: number;
+  startsOn: string;
+  endsOn: string;
+  isCurrent: boolean;
+}
+
+export interface CourseActivityItem {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  groupName: string;
+  teacherName: string;
+  academicPeriodId: string;
+  periodName: string;
+  schoolYear: number;
+  title: string;
+  description: string;
+  dueAtUtc: string;
+  createdAtUtc: string;
+}
+
 export interface CourseDetail {
   id: string;
   title: string;
@@ -114,6 +139,16 @@ export interface CourseDetail {
   teacherName: string;
   materials: { id: string; title: string; description: string; resourceUrl: string; publishedAtUtc: string }[];
   announcements: { id: string; title: string; body: string; publishedAtUtc: string }[];
+  activities: CourseActivityItem[];
+  periods: AcademicPeriodItem[];
+}
+
+export interface CalendarEntry {
+  id: string;
+  title: string;
+  detail: string;
+  when: string;
+  href?: string;
 }
 
 export interface FeeItem {

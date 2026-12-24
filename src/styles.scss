@@ -1777,6 +1777,131 @@ body.high-contrast .modal-close {
   font-family: Rubik, "Segoe UI", Tahoma, sans-serif;
 }
 
+.interactive-calendar {
+  display: grid;
+  gap: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+  box-shadow: var(--shadow);
+}
+
+.calendar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.calendar-toolbar h2 {
+  margin: 0;
+  text-transform: capitalize;
+  font-size: 1.2rem;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.calendar-weekdays span {
+  text-align: center;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.calendar-day {
+  min-height: 4.2rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.2rem;
+  padding: 0.4rem;
+  cursor: pointer;
+}
+
+.calendar-day.outside {
+  opacity: 0.45;
+}
+
+.calendar-day.today {
+  border-color: var(--gold);
+}
+
+.calendar-day.selected,
+.calendar-day.has-items {
+  background: #eef4fb;
+}
+
+.calendar-day.selected {
+  outline: 2px solid var(--navy);
+}
+
+.calendar-day small {
+  background: var(--navy);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 0.4rem;
+}
+
+.calendar-detail,
+.calendar-summary {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.calendar-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0;
+}
+
+.calendar-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7rem;
+}
+
+.calendar-entry h4,
+.calendar-entry p,
+.calendar-detail h3 {
+  margin: 0.2rem 0;
+}
+
+.calendar-entry-time {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.calendar-filter {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+  margin: 0 0 1rem;
+}
+
+body.high-contrast .interactive-calendar,
+body.high-contrast .calendar-day {
+  background: #111;
+  color: #fff;
+  border-color: #fff;
+}
+
+@media (max-width: 860px) {
+  .calendar-day {
+    min-height: 3.2rem;
+    padding: 0.25rem;
+  }
+
+  .calendar-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 860px) {
   .admin-topbar-inner,
   .admin-topbar-user {

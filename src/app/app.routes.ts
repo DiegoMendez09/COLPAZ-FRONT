@@ -32,6 +32,11 @@ export const routes: Routes = [
         title: 'Institución | Nuestra Señora de la Paz',
       },
       {
+        path: 'convivencia',
+        loadComponent: () => import('./public/coexistence-page').then((m) => m.CoexistencePage),
+        title: 'Convivencia | Nuestra Señora de la Paz',
+      },
+      {
         path: 'redes',
         loadComponent: () => import('./public/social-page').then((m) => m.SocialPage),
         title: 'Redes | Nuestra Señora de la Paz',
@@ -105,6 +110,18 @@ export const routes: Routes = [
         canActivate: [roleGuard(['Admin', 'Super Admin', 'Psicoorientadora'])],
         loadComponent: () => import('./admin/counseling-page').then((m) => m.CounselingPage),
         title: 'Psicoorientación',
+      },
+      {
+        path: 'coexistence',
+        canActivate: [roleGuard(['Admin', 'Super Admin', 'Psicoorientadora'])],
+        loadComponent: () => import('./admin/coexistence-page').then((m) => m.CoexistenceAdminPage),
+        title: 'Convivencia',
+      },
+      {
+        path: 'campuses',
+        canActivate: [roleGuard(['Admin', 'Super Admin'])],
+        loadComponent: () => import('./admin/campuses-page').then((m) => m.CampusesPage),
+        title: 'Sedes',
       },
       {
         path: 'users',

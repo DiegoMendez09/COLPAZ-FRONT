@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
-import { InstitutionalPage, PublicHome } from '../core/models';
+import { InstitutionProfile, PublicHome } from '../core/models';
 
 @Component({
   selector: 'app-site-footer',
@@ -28,12 +28,10 @@ import { InstitutionalPage, PublicHome } from '../core/models';
           <h2>Institución Educativa Técnica Nuestra Señora de la Paz</h2>
           <img src="logo-nsp.png" alt="Escudo institucional" />
         </div>
-        <p class="footer-address">Sede principal. Educación con calidad humana para primaria y bachillerato.</p>
+        <p class="footer-address">{{ institutionQuery.data()?.address ?? 'Calle 11 # 6-40, Quípama, Boyacá' }}</p>
         <ul class="footer-contact">
-          <li>Correo: contacto@nsp.local</li>
-          @if (contactQuery.data(); as contact) {
-            <li>{{ contact.body }}</li>
-          }
+          <li>Correo: {{ institutionQuery.data()?.email ?? 'quipamacoltecpaz@sedboyaca.gov.co' }}</li>
+          <li>Teléfonos: {{ institutionQuery.data()?.phones ?? '3108004104, 3204656829' }}</li>
           <li>Campus virtual para estudiantes, docentes y familias.</li>
         </ul>
         <div class="footer-social">
@@ -47,9 +45,11 @@ import { InstitutionalPage, PublicHome } from '../core/models';
         <nav class="footer-legal" aria-label="Enlaces del pie de página">
           <a routerLink="/institucion/nosotros">Institución</a>
           <span>|</span>
-          <a routerLink="/institucion/contacto">Contacto</a>
+          <a routerLink="/institucion/sedes">Sedes</a>
           <span>|</span>
-          <a routerLink="/">Mapa del sitio</a>
+          <a routerLink="/convivencia">Convivencia</a>
+          <span>|</span>
+          <a routerLink="/institucion/contacto">Contacto</a>
         </nav>
       </div>
 
@@ -66,9 +66,9 @@ export class SiteFooter {
     queryKey: ['public-home'],
     queryFn: () => lastValueFrom(this.http.get<PublicHome>('/api/public/home')),
   }));
-  readonly contactQuery = injectQuery(() => ({
-    queryKey: ['public-page', 'contacto'],
-    queryFn: () => lastValueFrom(this.http.get<InstitutionalPage>('/api/public/pages/contacto')),
+  readonly institutionQuery = injectQuery(() => ({
+    queryKey: ['public-institution'],
+    queryFn: () => lastValueFrom(this.http.get<InstitutionProfile>('/api/public/institution')),
   }));
 
   socialIcon(network: string): string {

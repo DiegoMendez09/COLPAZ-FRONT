@@ -140,6 +140,72 @@ export interface UserListItem {
   isActive: boolean;
 }
 
+export interface InstitutionProfile {
+  name: string;
+  daneCode: string;
+  municipality: string;
+  department: string;
+  divipolaCode: string;
+  sector: string;
+  calendar: string;
+  character: string;
+  zone: string;
+  activeCampusCount: number;
+  address: string;
+  email: string;
+  phones: string;
+  rectorName: string;
+  shifts: string;
+  levels: string;
+  models: string;
+  enrollmentYear: number;
+  enrollmentCount: number;
+  icfesClassification: string;
+  saberYear: number;
+  saberEvaluated: number;
+  saberGlobalScore: number;
+  saberMunicipalityRank: string;
+  saberDepartmentRank: string;
+  sources: string;
+}
+
+export interface CampusItem {
+  id: string;
+  daneCode: string;
+  name: string;
+  zone: string;
+  address: string;
+  phone: string;
+  status: string;
+  levels: string;
+  models: string;
+  grades: string;
+  isMain: boolean;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface CoexistenceProtocol {
+  situationType: string;
+  title: string;
+  description: string;
+  route: string;
+}
+
+export interface CoexistenceCase {
+  id: string;
+  studentUserId: string | null;
+  studentName: string;
+  authorUserId: string;
+  situationType: string;
+  summary: string;
+  details: string;
+  actionsTaken: string;
+  status: string;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
 export const ROLE_HOME: Record<string, string> = {
   Admin: '/admin',
   'Super Admin': '/admin',

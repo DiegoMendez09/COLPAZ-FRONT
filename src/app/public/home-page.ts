@@ -64,11 +64,11 @@ import { BannerItem, PublicHome } from '../core/models';
           </div>
         </article>
         <article class="dest-card">
-          <div class="dest-visual"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></div>
+          <div class="dest-visual"><i class="fa-solid fa-handshake" aria-hidden="true"></i></div>
           <div class="dest-body">
-            <h3>Agenda</h3>
-            <p>Encuentros, actos y actividades de la comunidad educativa.</p>
-            <a routerLink="/eventos">Ver más</a>
+            <h3>Convivencia</h3>
+            <p>Rutas de atención para situaciones Tipo I, Tipo II y Tipo III.</p>
+            <a routerLink="/convivencia">Ver más</a>
           </div>
         </article>
       </div>

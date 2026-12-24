@@ -66,6 +66,8 @@ import { A11yMenu } from '../shared/a11y-menu';
           <a routerLink="/noticias" routerLinkActive="active" (click)="ui.closeMenus()">Noticias</a>
           <a routerLink="/eventos" routerLinkActive="active" (click)="ui.closeMenus()">Eventos</a>
           <a routerLink="/institucion/nosotros" routerLinkActive="active" (click)="ui.closeMenus()">Institución</a>
+          <a routerLink="/institucion/sedes" routerLinkActive="active" (click)="ui.closeMenus()">Sedes</a>
+          <a routerLink="/convivencia" routerLinkActive="active" (click)="ui.closeMenus()">Convivencia</a>
           <a routerLink="/redes" routerLinkActive="active" (click)="ui.closeMenus()">Redes</a>
           <a routerLink="/login" (click)="ui.closeMenus()">Ingresar</a>
         </nav>

@@ -82,8 +82,14 @@ import { A11yMenu } from '../shared/a11y-menu';
             <a routerLink="/admin/counseling" routerLinkActive="active" (click)="ui.closeMenus()">
               <i class="fa-solid fa-comments" aria-hidden="true"></i> Psicoorientación
             </a>
+            <a routerLink="/admin/coexistence" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-handshake" aria-hidden="true"></i> Convivencia
+            </a>
           }
           @if (canSeeUsers()) {
+            <a routerLink="/admin/campuses" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-school" aria-hidden="true"></i> Sedes
+            </a>
             <a routerLink="/admin/users" routerLinkActive="active" (click)="ui.closeMenus()">
               <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Admin
             </a>

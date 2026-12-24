@@ -102,6 +102,7 @@ export interface CourseListItem {
   teacherName: string;
   campusId: string;
   campusName: string;
+  subjectId: string;
 }
 
 export interface CourseDetail {

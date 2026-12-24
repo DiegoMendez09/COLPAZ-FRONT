@@ -90,7 +90,14 @@ import { A11yMenu } from '../shared/a11y-menu';
             <details class="nav-drop">
               <summary><i class="fa-solid fa-book-open" aria-hidden="true"></i> Académico</summary>
               <div>
-                <a routerLink="/admin/academic" routerLinkActive="active" (click)="ui.closeMenus()">Estructura y cursos</a>
+                <a routerLink="/admin/academic" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="ui.closeMenus()">Área académica</a>
+                <a routerLink="/admin/academic/levels" routerLinkActive="active" (click)="ui.closeMenus()">Niveles</a>
+                <a routerLink="/admin/academic/grades" routerLinkActive="active" (click)="ui.closeMenus()">Grados</a>
+                <a routerLink="/admin/academic/groups" routerLinkActive="active" (click)="ui.closeMenus()">Grupos</a>
+                <a routerLink="/admin/academic/subjects" routerLinkActive="active" (click)="ui.closeMenus()">Asignaturas</a>
+                <a routerLink="/admin/academic/assignments" routerLinkActive="active" (click)="ui.closeMenus()">Asignaciones docentes</a>
+                <a routerLink="/admin/academic/enrollments" routerLinkActive="active" (click)="ui.closeMenus()">Matrículas</a>
+                <a routerLink="/admin/academic/courses" routerLinkActive="active" (click)="ui.closeMenus()">Cursos</a>
                 <a routerLink="/admin/schedule" routerLinkActive="active" (click)="ui.closeMenus()">Horario</a>
                 <a routerLink="/admin/sena" routerLinkActive="active" (click)="ui.closeMenus()">Convenio SENA</a>
               </div>

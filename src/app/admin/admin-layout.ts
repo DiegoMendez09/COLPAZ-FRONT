@@ -86,8 +86,14 @@ import { A11yMenu } from '../shared/a11y-menu';
               <div>
                 <a routerLink="/admin/academic" routerLinkActive="active" (click)="ui.closeMenus()">Estructura y cursos</a>
                 <a routerLink="/admin/schedule" routerLinkActive="active" (click)="ui.closeMenus()">Horario</a>
+                <a routerLink="/admin/sena" routerLinkActive="active" (click)="ui.closeMenus()">Convenio SENA</a>
               </div>
             </details>
+          }
+          @if (canSeeCms()) {
+            <a routerLink="/admin/publications" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-inbox" aria-hidden="true"></i> Solicitudes
+            </a>
           }
           @if (canSeeTreasury()) {
             <a routerLink="/admin/treasury" routerLinkActive="active" (click)="ui.closeMenus()">
@@ -107,7 +113,7 @@ import { A11yMenu } from '../shared/a11y-menu';
               <i class="fa-solid fa-school" aria-hidden="true"></i> Sedes
             </a>
             <a routerLink="/admin/users" routerLinkActive="active" (click)="ui.closeMenus()">
-              <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Admin
+              <i class="fa-solid fa-user-gear" aria-hidden="true"></i> Usuarios
             </a>
           }
         </nav>
@@ -127,16 +133,16 @@ export class AdminLayout implements OnInit {
   private readonly alerts = inject(AlertService);
   private readonly menus = inject(MenuDismiss);
   private readonly router = inject(Router);
-  readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
-  readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Tesorero']));
-  readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Psicoorientadora']));
-  readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
-  readonly canSeeCms = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
+  readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
+  readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Tesorero']));
+  readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Psicoorientadora']));
+  readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
+  readonly canSeeCms = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
 
   ngOnInit(): void {
     this.ui.applyPreferences();
     this.menus.start();
-    if (this.canSeeUsers()) {
+    if (this.canSeeUsers() || this.auth.hasAnyRole(['Tesorero'])) {
       void this.scope.loadCampuses();
     }
     const role = this.auth.currentUser()?.role;

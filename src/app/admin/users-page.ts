@@ -41,6 +41,7 @@ export class UsersPage {
     { key: 'username', header: 'Usuario' },
     { key: 'displayName', header: 'Nombre' },
     { key: 'role', header: 'Rol' },
+    { key: 'level', header: 'Nivel docente' },
     { key: 'campus', header: 'Sede' },
     { key: 'active', header: 'Estado', kind: 'status' },
   ];
@@ -58,6 +59,7 @@ export class UsersPage {
           username: user.username,
           displayName: user.displayName,
           role: user.role,
+          level: user.teachingLevel || '—',
           campus: user.campusName,
           active: user.isActive ? 'Activo' : 'Inactivo',
         },

@@ -19,7 +19,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
     </header>
     <section class="admin-board">
       <div class="admin-toolbar">
-        @if (auth.hasAnyRole(['Super Admin'])) {
+        @if (auth.hasAnyRole(['Rector'])) {
           <button type="button" class="btn-add" (click)="startCreate()">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
             Agregar
@@ -57,6 +57,17 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
             <option value="Inactiva">Inactiva</option>
           </select>
         </label>
+        <label>Tipo
+          <select formControlName="kind" (change)="applyKindDefaults()">
+            <option value="Principal">Sede principal</option>
+            <option value="Primaria">Sede primaria</option>
+            <option value="Dependiente">Sede dependiente</option>
+          </select>
+        </label>
+        <label class="check-line"><input type="checkbox" formControlName="isMain" /> Sede principal</label>
+        <label class="check-line"><input type="checkbox" formControlName="isPrimary" /> Sede primaria, rural o urbana</label>
+        <label class="check-line"><input type="checkbox" formControlName="canHaveCoordinator" /> Puede tener coordinador</label>
+        <label class="check-line"><input type="checkbox" formControlName="canHaveRector" /> Puede tener rector, dependiente de la principal</label>
         <div class="toolbar-actions">
           <button type="submit" [disabled]="form.invalid">{{ editingId() ? 'Guardar cambios' : 'Crear sede' }}</button>
           <button type="button" class="btn-secondary" (click)="closeForm()">Cancelar</button>
@@ -77,7 +88,8 @@ export class CampusesPage {
     { key: 'dane', header: 'Código DANE' },
     { key: 'zone', header: 'Zona' },
     { key: 'address', header: 'Dirección' },
-    { key: 'levels', header: 'Niveles' },
+    { key: 'kind', header: 'Tipo' },
+    { key: 'leadership', header: 'Coordinación' },
     { key: 'status', header: 'Estado', kind: 'status' },
   ];
   readonly form = new FormGroup({
@@ -91,6 +103,10 @@ export class CampusesPage {
     grades: new FormControl('', { nonNullable: true }),
     status: new FormControl('Activa', { nonNullable: true, validators: [Validators.required] }),
     isMain: new FormControl(false, { nonNullable: true }),
+    kind: new FormControl('Primaria', { nonNullable: true }),
+    isPrimary: new FormControl(true, { nonNullable: true }),
+    canHaveCoordinator: new FormControl(false, { nonNullable: true }),
+    canHaveRector: new FormControl(false, { nonNullable: true }),
   });
   readonly campusesQuery = injectQuery(() => ({
     queryKey: ['admin-campuses'],
@@ -129,7 +145,8 @@ export class CampusesPage {
         dane: campus.daneCode,
         zone: campus.zone,
         address: campus.address,
-        levels: campus.levels || '—',
+        kind: campus.kind || (campus.isMain ? 'Principal' : campus.isPrimary ? 'Primaria' : 'Dependiente'),
+        leadership: campus.canHaveCoordinator || campus.canHaveRector ? 'Coordinador y rector' : 'Sin coordinador ni rector',
         status: campus.status,
       },
       statuses: {
@@ -149,6 +166,36 @@ export class CampusesPage {
 
   save(): void {
     this.saveMutation.mutate();
+  }
+
+  applyKindDefaults(): void {
+    const kind = this.form.controls.kind.value;
+    if (kind === 'Principal') {
+      this.form.patchValue({
+        isMain: true,
+        isPrimary: false,
+        canHaveCoordinator: true,
+        canHaveRector: true,
+      });
+      return;
+    }
+
+    if (kind === 'Primaria') {
+      this.form.patchValue({
+        isMain: false,
+        isPrimary: true,
+        canHaveCoordinator: false,
+        canHaveRector: false,
+      });
+      return;
+    }
+
+    this.form.patchValue({
+      isMain: false,
+      isPrimary: false,
+      canHaveCoordinator: true,
+      canHaveRector: true,
+    });
   }
 
   startCreate(): void {
@@ -174,6 +221,10 @@ export class CampusesPage {
       grades: '',
       status: 'Activa',
       isMain: false,
+      kind: 'Primaria',
+      isPrimary: true,
+      canHaveCoordinator: false,
+      canHaveRector: false,
     });
   }
 
@@ -196,6 +247,10 @@ export class CampusesPage {
         grades: campus.grades,
         status: campus.status,
         isMain: campus.isMain,
+        kind: campus.kind || (campus.isMain ? 'Principal' : 'Primaria'),
+        isPrimary: campus.isPrimary,
+        canHaveCoordinator: campus.canHaveCoordinator,
+        canHaveRector: campus.canHaveRector,
       });
       this.formOpen.set(true);
       return;

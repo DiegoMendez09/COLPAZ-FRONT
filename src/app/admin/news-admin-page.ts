@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { AlertService } from '../core/alert.service';
-import { NewsAdmin } from '../core/models';
+import { CmsWriteResponse, NewsAdmin } from '../core/models';
 import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
@@ -91,22 +91,22 @@ export class NewsAdminPage {
   readonly saveMutation = injectMutation(() => ({
     mutationFn: (payload: { id: string | null; body: ReturnType<NewsAdminPage['form']['getRawValue']> }) => {
       if (payload.id) {
-        return lastValueFrom(this.http.put(`/api/admin/cms/news/${payload.id}`, payload.body));
+        return lastValueFrom(this.http.put<CmsWriteResponse<NewsAdmin>>(`/api/admin/cms/news/${payload.id}`, payload.body));
       }
-      return lastValueFrom(this.http.post('/api/admin/cms/news', payload.body));
+      return lastValueFrom(this.http.post<CmsWriteResponse<NewsAdmin>>('/api/admin/cms/news', payload.body));
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       this.closeForm();
       await this.invalidate();
-      await this.alerts.success('La noticia quedó guardada.');
+      await this.alerts.success(result.message);
     },
     onError: async () => this.alerts.error('No fue posible guardar la noticia.'),
   }));
   readonly deleteMutation = injectMutation(() => ({
-    mutationFn: (id: string) => lastValueFrom(this.http.delete(`/api/admin/cms/news/${id}`)),
-    onSuccess: async () => {
+    mutationFn: (id: string) => lastValueFrom(this.http.delete<CmsWriteResponse<string>>(`/api/admin/cms/news/${id}`)),
+    onSuccess: async (result) => {
       await this.invalidate();
-      await this.alerts.success('La noticia quedó eliminada.');
+      await this.alerts.success(result.message);
     },
     onError: async () => this.alerts.error('No fue posible eliminar la noticia.'),
   }));

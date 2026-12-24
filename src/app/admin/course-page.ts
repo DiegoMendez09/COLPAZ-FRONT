@@ -144,7 +144,7 @@ export class CoursePage {
   }));
 
   canWrite(): boolean {
-    return this.auth.hasAnyRole(['Admin', 'Super Admin', 'Profesor']);
+    return this.auth.hasAnyRole(['Coordinador', 'Rector', 'Profesor']);
   }
 
   addMaterial(): void {

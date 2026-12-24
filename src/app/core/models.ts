@@ -6,6 +6,9 @@ export interface CurrentUser {
   campusId: string | null;
   campusName: string | null;
   canSeeAllCampuses: boolean;
+  canPublishDirectly: boolean;
+  canReviewRequests: boolean;
+  teachingLevel: string | null;
 }
 
 export interface NewsListItem {
@@ -145,6 +148,7 @@ export interface UserListItem {
   isActive: boolean;
   campusId: string | null;
   campusName: string;
+  teachingLevel: string | null;
 }
 
 export interface BudgetFund {
@@ -219,8 +223,50 @@ export interface CampusItem {
   models: string;
   grades: string;
   isMain: boolean;
+  kind: string;
+  isPrimary: boolean;
+  canHaveCoordinator: boolean;
+  canHaveRector: boolean;
   latitude: number | null;
   longitude: number | null;
+}
+
+export interface CmsWriteResponse<T> {
+  submittedForReview: boolean;
+  requestId: string | null;
+  message: string;
+  data: T | null;
+}
+
+export interface PublicationRequestItem {
+  id: string;
+  campusId: string;
+  campusName: string;
+  requesterUserId: string;
+  requesterName: string;
+  contentType: string;
+  actionType: string;
+  targetId: string | null;
+  summary: string;
+  status: string;
+  reviewNotes: string;
+  scheduledPublishOn: string | null;
+  createdAtUtc: string;
+}
+
+export interface SenaAssignmentItem {
+  id: string;
+  schoolYear: number;
+  schoolGroupId: string;
+  groupName: string;
+  gradeOrder: number;
+  instructorId: string;
+  instructorName: string;
+  accompanyingTeacherId: string;
+  accompanyingTeacherName: string;
+  juryTeacherId: string | null;
+  juryTeacherName: string | null;
+  notes: string;
 }
 
 export interface CoexistenceProtocol {
@@ -245,8 +291,8 @@ export interface CoexistenceCase {
 }
 
 export const ROLE_HOME: Record<string, string> = {
-  Admin: '/admin',
-  'Super Admin': '/admin',
+  Coordinador: '/admin',
+  Rector: '/admin',
   Profesor: '/campus',
   Estudiante: '/campus',
   Tesorero: '/admin/treasury',

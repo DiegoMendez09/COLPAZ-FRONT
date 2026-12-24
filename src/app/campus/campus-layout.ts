@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
@@ -53,6 +53,11 @@ import { A11yMenu } from '../shared/a11y-menu';
           <a routerLink="/campus/schedule" routerLinkActive="active" (click)="ui.closeMenus()">
             <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario
           </a>
+          @if (canSeeSena()) {
+            <a routerLink="/campus/sena" routerLinkActive="active" (click)="ui.closeMenus()">
+              <i class="fa-solid fa-bolt" aria-hidden="true"></i> Convenio SENA
+            </a>
+          }
         </nav>
         <main id="contenido" class="moodle-main" tabindex="-1">
           <router-outlet />
@@ -65,6 +70,10 @@ import { A11yMenu } from '../shared/a11y-menu';
 export class CampusLayout implements OnInit {
   readonly auth = inject(AuthService);
   readonly ui = inject(UiStore);
+  readonly canSeeSena = computed(() => {
+    const user = this.auth.currentUser();
+    return user?.role === 'Estudiante' || user?.teachingLevel === 'Secundaria';
+  });
   private readonly menus = inject(MenuDismiss);
   private readonly alerts = inject(AlertService);
 

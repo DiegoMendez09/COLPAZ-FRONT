@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { AlertService } from '../core/alert.service';
-import { BannerItem } from '../core/models';
+import { BannerItem, CmsWriteResponse } from '../core/models';
 import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
@@ -115,30 +115,30 @@ export class BannersPage {
   readonly saveMutation = injectMutation(() => ({
     mutationFn: (payload: { id: string | null; body: Record<string, unknown> }) => {
       if (payload.id) {
-        return lastValueFrom(this.http.put(`/api/admin/cms/banners/${payload.id}`, payload.body));
+        return lastValueFrom(this.http.put<CmsWriteResponse<BannerItem>>(`/api/admin/cms/banners/${payload.id}`, payload.body));
       }
-      return lastValueFrom(this.http.post('/api/admin/cms/banners', payload.body));
+      return lastValueFrom(this.http.post<CmsWriteResponse<BannerItem>>('/api/admin/cms/banners', payload.body));
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       this.closeForm();
       await this.invalidate();
-      await this.alerts.success('El banner quedó guardado.');
+      await this.alerts.success(result.message);
     },
     onError: async () => this.alerts.error('No fue posible guardar el banner.'),
   }));
   readonly toggleMutation = injectMutation(() => ({
-    mutationFn: (id: string) => lastValueFrom(this.http.post(`/api/admin/cms/banners/${id}/toggle`, {})),
-    onSuccess: async () => {
+    mutationFn: (id: string) => lastValueFrom(this.http.post<CmsWriteResponse<BannerItem>>(`/api/admin/cms/banners/${id}/toggle`, {})),
+    onSuccess: async (result) => {
       await this.invalidate();
-      await this.alerts.success('La visibilidad del banner quedó actualizada.');
+      await this.alerts.success(result.message);
     },
     onError: async () => this.alerts.error('No fue posible cambiar la visibilidad del banner.'),
   }));
   readonly deleteMutation = injectMutation(() => ({
-    mutationFn: (id: string) => lastValueFrom(this.http.delete(`/api/admin/cms/banners/${id}`)),
-    onSuccess: async () => {
+    mutationFn: (id: string) => lastValueFrom(this.http.delete<CmsWriteResponse<string>>(`/api/admin/cms/banners/${id}`)),
+    onSuccess: async (result) => {
       await this.invalidate();
-      await this.alerts.success('El banner quedó eliminado.');
+      await this.alerts.success(result.message);
     },
     onError: async () => this.alerts.error('No fue posible eliminar el banner.'),
   }));

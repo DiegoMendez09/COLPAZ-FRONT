@@ -5,7 +5,7 @@ import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-quer
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
-import { CampusItem } from '../core/models';
+import { AcademicStructure, CampusItem } from '../core/models';
 import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
@@ -49,7 +49,15 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         <label>Teléfono <input formControlName="phone" /></label>
         <label>Niveles <input formControlName="levels" /></label>
         <label>Modelos <input formControlName="models" /></label>
-        <label>Grados <input formControlName="grades" /></label>
+        <fieldset class="campus-flags">
+          <legend>Grados de la sede</legend>
+          @for (grade of structureQuery.data()?.grades ?? []; track grade.id) {
+            <label class="check-line">
+              <input type="checkbox" [checked]="isGradeSelected(grade.name, grade.order)" (change)="toggleGrade(grade.name)" />
+              <span>{{ grade.name }}</span>
+            </label>
+          }
+        </fieldset>
         <label>Estado
           <select formControlName="status">
             <option value="Activa">Activa</option>
@@ -89,6 +97,7 @@ export class CampusesPage {
   readonly auth = inject(AuthService);
   readonly editingId = signal<string | null>(null);
   readonly formOpen = signal(false);
+  readonly selectedGrades = signal<string[]>([]);
   readonly columns: TableColumn[] = [
     { key: 'name', header: 'Sede' },
     { key: 'dane', header: 'Código DANE' },
@@ -118,9 +127,13 @@ export class CampusesPage {
     queryKey: ['admin-campuses'],
     queryFn: () => lastValueFrom(this.http.get<CampusItem[]>('/api/admin/campuses')),
   }));
+  readonly structureQuery = injectQuery(() => ({
+    queryKey: ['admin-structure', 'campus-grades'],
+    queryFn: () => lastValueFrom(this.http.get<AcademicStructure>('/api/admin/academic/structure')),
+  }));
   readonly saveMutation = injectMutation(() => ({
     mutationFn: () => {
-      const payload = { ...this.form.getRawValue(), latitude: null, longitude: null };
+      const payload = { ...this.form.getRawValue(), grades: this.selectedGrades().join(', '), latitude: null, longitude: null };
       const id = this.editingId();
       return id
         ? lastValueFrom(this.http.put<CampusItem>(`/api/admin/campuses/${id}`, payload))
@@ -222,6 +235,17 @@ export class CampusesPage {
     });
   }
 
+  isGradeSelected(name: string, order: number): boolean {
+    return this.selectedGrades().includes(name) || this.selectedGrades().includes(String(order));
+  }
+
+  toggleGrade(name: string): void {
+    const current = this.selectedGrades().filter((item) => item !== name);
+    const grade = (this.structureQuery.data()?.grades ?? []).find((item) => item.name === name);
+    const withoutOrder = grade ? current.filter((item) => item !== String(grade.order)) : current;
+    this.selectedGrades.set(this.isGradeSelected(name, grade?.order ?? -1) ? withoutOrder : [...withoutOrder, name]);
+  }
+
   startCreate(): void {
     this.resetForm();
     this.formOpen.set(true);
@@ -234,6 +258,7 @@ export class CampusesPage {
 
   resetForm(): void {
     this.editingId.set(null);
+    this.selectedGrades.set([]);
     this.form.reset({
       name: '',
       daneCode: '',
@@ -260,6 +285,12 @@ export class CampusesPage {
 
     if (event.actionId === 'edit') {
       this.editingId.set(campus.id);
+      this.selectedGrades.set(
+        campus.grades
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      );
       this.form.setValue({
         name: campus.name,
         daneCode: campus.daneCode,

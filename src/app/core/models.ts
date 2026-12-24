@@ -277,8 +277,10 @@ export interface SenaInstructorItem {
 }
 
 export interface SenaCatalog {
-  groups: { id: string; name: string; gradeOrder: number }[];
-  teachers: { id: string; displayName: string }[];
+  campuses: { id: string; name: string }[];
+  grades: { id: string; name: string; order: number }[];
+  groups: { id: string; name: string; gradeId: string; campusId: string; gradeOrder: number }[];
+  teachers: { id: string; displayName: string; campusId: string | null }[];
   instructors: SenaInstructorItem[];
 }
 

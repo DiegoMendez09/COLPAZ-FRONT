@@ -25,17 +25,21 @@ import { A11yMenu } from '../shared/a11y-menu';
         </button>
         <a routerLink="/campus" class="moodle-brand">
           <img src="logo-nsp.png" alt="Escudo institucional" />
-          <div>
+          <span class="moodle-brand-text">
             <strong>Campus virtual</strong>
-            <span>{{ auth.currentUser()?.campusName || 'Nuestra Señora de la Paz' }}</span>
-          </div>
+            <small>{{ auth.currentUser()?.campusName || 'Nuestra Señora de la Paz' }}</small>
+          </span>
         </a>
         <details class="user-menu">
-          <summary>
-            <i class="fa-solid fa-user" aria-hidden="true"></i>
-            {{ auth.currentUser()?.displayName }}
+          <summary class="account-chip">
+            <span class="account-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+            <span class="account-text">
+              <strong>{{ auth.currentUser()?.displayName }}</strong>
+              <small>{{ auth.currentUser()?.role }}</small>
+            </span>
           </summary>
           <div class="user-menu-panel">
+            <p>{{ auth.currentUser()?.displayName }}</p>
             <p>{{ auth.currentUser()?.role }}</p>
             <a routerLink="/">Portal institucional</a>
             <button type="button" (click)="logout()">Cerrar sesión</button>

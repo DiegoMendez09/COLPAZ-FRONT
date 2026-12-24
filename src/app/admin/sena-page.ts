@@ -5,7 +5,8 @@ import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-quer
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
-import { SenaAssignmentItem, SenaCatalog, SenaInstructorItem } from '../core/models';
+import { CampusScopeStore } from '../core/campus-scope.store';
+import { SenaAssignmentItem, SenaCatalog, SenaInstructorItem, UserListItem } from '../core/models';
 import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
@@ -66,19 +67,34 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
     <app-modal [open]="assignmentOpen()" [title]="editingAssignmentId() ? 'Editar asignación' : 'Nueva asignación'" (closed)="assignmentOpen.set(false)">
       <form class="form-grid" [formGroup]="assignmentForm" (ngSubmit)="saveAssignment()">
         <label>Año <input type="number" formControlName="schoolYear" /></label>
-        <label>Grupo
-          <select formControlName="schoolGroupId" (change)="syncGrade()">
+        <label>Sede
+          <select formControlName="campusId" (change)="onCampusChange()">
             <option value="">Seleccione</option>
-            @for (group of catalogQuery.data()?.groups ?? []; track group.id) {
-              <option [value]="group.id">{{ group.name }} · grado {{ group.gradeOrder }}</option>
+            @for (campus of campusOptions(); track campus.id) {
+              <option [value]="campus.id">{{ campus.name }}</option>
             }
           </select>
         </label>
-        <label>Grado <input type="number" formControlName="gradeOrder" /></label>
+        <label>Grado
+          <select formControlName="gradeId" (change)="onGradeChange()">
+            <option value="">Seleccione</option>
+            @for (grade of gradeOptions(); track grade.id) {
+              <option [value]="grade.id">{{ grade.name }}</option>
+            }
+          </select>
+        </label>
+        <label>Grupo
+          <select formControlName="schoolGroupId">
+            <option value="">Seleccione</option>
+            @for (group of groupOptions(); track group.id) {
+              <option [value]="group.id">{{ group.name }}</option>
+            }
+          </select>
+        </label>
         <label>Instructor SENA
           <select formControlName="instructorId">
             <option value="">Seleccione</option>
-            @for (instructor of catalogQuery.data()?.instructors ?? []; track instructor.id) {
+            @for (instructor of instructorOptions(); track instructor.id) {
               <option [value]="instructor.id">{{ instructor.fullName }}</option>
             }
           </select>
@@ -86,7 +102,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         <label>Docente acompañante
           <select formControlName="accompanyingTeacherId">
             <option value="">Seleccione</option>
-            @for (teacher of catalogQuery.data()?.teachers ?? []; track teacher.id) {
+            @for (teacher of teacherOptions(); track teacher.id) {
               <option [value]="teacher.id">{{ teacher.displayName }}</option>
             }
           </select>
@@ -94,11 +110,14 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         <label>Jurado
           <select formControlName="juryTeacherId">
             <option value="">Sin jurado</option>
-            @for (teacher of catalogQuery.data()?.teachers ?? []; track teacher.id) {
+            @for (teacher of teacherOptions(); track teacher.id) {
               <option [value]="teacher.id">{{ teacher.displayName }}</option>
             }
           </select>
         </label>
+        @if (catalogQuery.isError()) {
+          <p class="alert">No fue posible cargar el catálogo completo. Se usan las listas de instructores y docentes disponibles.</p>
+        }
         <label>Rotación <textarea formControlName="notes"></textarea></label>
         <div class="toolbar-actions">
           <button type="submit" [disabled]="assignmentForm.invalid">Guardar asignación</button>
@@ -113,6 +132,7 @@ export class SenaPage {
   private readonly queryClient = inject(QueryClient);
   private readonly alerts = inject(AlertService);
   readonly auth = inject(AuthService);
+  private readonly scope = inject(CampusScopeStore);
   readonly instructorOpen = signal(false);
   readonly assignmentOpen = signal(false);
   readonly editingInstructorId = signal<string | null>(null);
@@ -137,8 +157,10 @@ export class SenaPage {
   });
   readonly assignmentForm = new FormGroup({
     schoolYear: new FormControl(2026, { nonNullable: true, validators: [Validators.required] }),
+    campusId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    gradeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     schoolGroupId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    gradeOrder: new FormControl(10, { nonNullable: true, validators: [Validators.required] }),
+    gradeOrder: new FormControl(10, { nonNullable: true }),
     instructorId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     accompanyingTeacherId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     juryTeacherId: new FormControl('', { nonNullable: true }),
@@ -156,6 +178,62 @@ export class SenaPage {
     queryKey: ['admin-sena-catalog'],
     queryFn: () => lastValueFrom(this.http.get<SenaCatalog>('/api/admin/sena/catalog')),
   }));
+  readonly usersQuery = injectQuery(() => ({
+    queryKey: ['admin-users', 'sena-teachers'],
+    queryFn: () => lastValueFrom(this.http.get<UserListItem[]>('/api/admin/users')),
+    enabled: this.canManage(),
+  }));
+  campusOptions(): { id: string; name: string }[] {
+    const catalogCampuses = this.catalogQuery.data()?.campuses ?? [];
+    if (catalogCampuses.length > 0) {
+      return catalogCampuses;
+    }
+    return this.scope.campuses().map((campus) => ({ id: campus.id, name: campus.name }));
+  }
+
+  gradeOptions(): { id: string; name: string; order: number }[] {
+    const campusId = this.assignmentForm.controls.campusId.value;
+    const catalog = this.catalogQuery.data();
+    const grades = catalog?.grades ?? [];
+    if (!campusId) {
+      return grades;
+    }
+    const gradeIds = new Set((catalog?.groups ?? []).filter((group) => group.campusId === campusId).map((group) => group.gradeId));
+    return grades.filter((grade) => gradeIds.has(grade.id));
+  }
+
+  groupOptions(): { id: string; name: string; gradeId: string; campusId: string; gradeOrder: number }[] {
+    const campusId = this.assignmentForm.controls.campusId.value;
+    const gradeId = this.assignmentForm.controls.gradeId.value;
+    return (this.catalogQuery.data()?.groups ?? []).filter((group) => {
+      const campusOk = !campusId || !group.campusId || group.campusId === campusId;
+      const gradeOk = !gradeId || !group.gradeId || group.gradeId === gradeId;
+      return campusOk && gradeOk;
+    });
+  }
+
+  instructorOptions(): SenaInstructorItem[] {
+    const catalogInstructors = this.catalogQuery.data()?.instructors ?? [];
+    if (catalogInstructors.length > 0) {
+      return catalogInstructors.filter((item) => item.isActive);
+    }
+    return (this.instructorsQuery.data() ?? []).filter((item) => item.isActive);
+  }
+
+  teacherOptions(): { id: string; displayName: string; campusId: string | null }[] {
+    const campusId = this.assignmentForm.controls.campusId.value;
+    const catalogTeachers = this.catalogQuery.data()?.teachers ?? [];
+    const teachers = catalogTeachers.length > 0
+      ? catalogTeachers
+      : (this.usersQuery.data() ?? [])
+          .filter((user) => user.role === 'Profesor' && user.isActive)
+          .map((user) => ({ id: user.id, displayName: user.displayName, campusId: user.campusId }));
+    if (!campusId) {
+      return teachers;
+    }
+    const campusTeachers = teachers.filter((teacher) => !teacher.campusId || teacher.campusId === campusId);
+    return campusTeachers.length > 0 ? campusTeachers : teachers;
+  }
   readonly instructorMutation = injectMutation(() => ({
     mutationFn: () => {
       const body = this.instructorForm.getRawValue();
@@ -174,7 +252,16 @@ export class SenaPage {
   readonly assignmentMutation = injectMutation(() => ({
     mutationFn: () => {
       const raw = this.assignmentForm.getRawValue();
-      const body = { ...raw, juryTeacherId: raw.juryTeacherId || null };
+      const grade = (this.catalogQuery.data()?.grades ?? []).find((item) => item.id === raw.gradeId);
+      const body = {
+        schoolYear: raw.schoolYear,
+        schoolGroupId: raw.schoolGroupId,
+        gradeOrder: grade?.order ?? raw.gradeOrder,
+        instructorId: raw.instructorId,
+        accompanyingTeacherId: raw.accompanyingTeacherId,
+        juryTeacherId: raw.juryTeacherId || null,
+        notes: raw.notes,
+      };
       const id = this.editingAssignmentId();
       return id
         ? lastValueFrom(this.http.put(`/api/admin/sena/assignments/${id}`, body))
@@ -241,6 +328,8 @@ export class SenaPage {
     this.editingAssignmentId.set(null);
     this.assignmentForm.reset({
       schoolYear: 2026,
+      campusId: '',
+      gradeId: '',
       schoolGroupId: '',
       gradeOrder: 10,
       instructorId: '',
@@ -251,10 +340,16 @@ export class SenaPage {
     this.assignmentOpen.set(true);
   }
 
-  syncGrade(): void {
-    const group = (this.catalogQuery.data()?.groups ?? []).find((item) => item.id === this.assignmentForm.controls.schoolGroupId.value);
-    if (group) {
-      this.assignmentForm.controls.gradeOrder.setValue(group.gradeOrder);
+  onCampusChange(): void {
+    this.assignmentForm.controls.gradeId.setValue('');
+    this.assignmentForm.controls.schoolGroupId.setValue('');
+  }
+
+  onGradeChange(): void {
+    this.assignmentForm.controls.schoolGroupId.setValue('');
+    const grade = (this.catalogQuery.data()?.grades ?? []).find((item) => item.id === this.assignmentForm.controls.gradeId.value);
+    if (grade) {
+      this.assignmentForm.controls.gradeOrder.setValue(grade.order);
     }
   }
 
@@ -290,9 +385,12 @@ export class SenaPage {
       return;
     }
     if (event.actionId === 'edit') {
+      const group = (this.catalogQuery.data()?.groups ?? []).find((item) => item.id === assignment.schoolGroupId);
       this.editingAssignmentId.set(assignment.id);
       this.assignmentForm.setValue({
         schoolYear: assignment.schoolYear,
+        campusId: group?.campusId ?? '',
+        gradeId: group?.gradeId ?? '',
         schoolGroupId: assignment.schoolGroupId,
         gradeOrder: assignment.gradeOrder,
         instructorId: assignment.instructorId,

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { UiStore } from '../core/ui.store';
 
 @Component({
@@ -8,14 +8,14 @@ import { UiStore } from '../core/ui.store';
       <button
         type="button"
         class="a11y-toggle"
-        [attr.aria-expanded]="open()"
+        [attr.aria-expanded]="ui.a11yMenuOpen()"
         aria-controls="menu-accesibilidad"
-        (click)="open.update((value) => !value)"
+        (click)="ui.toggleA11yMenu()"
       >
         <i class="fa-solid fa-universal-access" aria-hidden="true"></i>
         <span class="sr-only">Abrir menú de accesibilidad</span>
       </button>
-      @if (open()) {
+      @if (ui.a11yMenuOpen()) {
         <div id="menu-accesibilidad" class="a11y-panel" role="dialog" aria-label="Accesibilidad">
           <strong>Accesibilidad</strong>
           <button type="button" (click)="ui.increaseFont()">Aumentar letra</button>
@@ -31,5 +31,4 @@ import { UiStore } from '../core/ui.store';
 })
 export class A11yMenu {
   readonly ui = inject(UiStore);
-  readonly open = signal(false);
 }

@@ -1,0 +1,73 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth.service';
+import { MenuDismiss } from '../core/menu-dismiss';
+import { UiStore } from '../core/ui.store';
+import { A11yMenu } from '../shared/a11y-menu';
+
+@Component({
+  selector: 'app-campus-layout',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, A11yMenu],
+  template: `
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="moodle-shell">
+      <header class="moodle-top">
+        <button
+          type="button"
+          class="menu-toggle moodle-toggle"
+          [attr.aria-expanded]="ui.campusMenuOpen()"
+          aria-controls="menu-campus"
+          (click)="ui.toggleCampusMenu()"
+        >
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+          Menú
+        </button>
+        <a routerLink="/campus" class="moodle-brand">
+          <img src="logo-nsp.png" alt="Escudo institucional" />
+          <div>
+            <strong>Campus virtual</strong>
+            <span>{{ auth.currentUser()?.campusName || 'Nuestra Señora de la Paz' }}</span>
+          </div>
+        </a>
+        <details class="user-menu">
+          <summary>
+            <i class="fa-solid fa-user" aria-hidden="true"></i>
+            {{ auth.currentUser()?.displayName }}
+          </summary>
+          <div class="user-menu-panel">
+            <p>{{ auth.currentUser()?.role }}</p>
+            <a routerLink="/">Portal institucional</a>
+            <button type="button" (click)="auth.logout()">Cerrar sesión</button>
+          </div>
+        </details>
+      </header>
+      <div class="moodle-body">
+        <nav id="menu-campus" class="campus-nav moodle-nav" [class.open]="ui.campusMenuOpen()" aria-label="Campus virtual">
+          <a routerLink="/campus" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="ui.closeMenus()">
+            <i class="fa-solid fa-gauge" aria-hidden="true"></i> Área personal
+          </a>
+          <a routerLink="/campus/courses" routerLinkActive="active" (click)="ui.closeMenus()">
+            <i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos
+          </a>
+          <a routerLink="/campus/schedule" routerLinkActive="active" (click)="ui.closeMenus()">
+            <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario
+          </a>
+        </nav>
+        <main id="contenido" class="moodle-main" tabindex="-1">
+          <router-outlet />
+        </main>
+      </div>
+      <app-a11y-menu />
+    </div>
+  `,
+})
+export class CampusLayout implements OnInit {
+  readonly auth = inject(AuthService);
+  readonly ui = inject(UiStore);
+  private readonly menus = inject(MenuDismiss);
+
+  ngOnInit(): void {
+    this.ui.applyPreferences();
+    this.menus.start();
+  }
+}

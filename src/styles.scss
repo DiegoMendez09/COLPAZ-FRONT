@@ -1324,4 +1324,179 @@ th {
   .header-actions {
     flex-wrap: wrap;
   }
+
+  .moodle-body {
+    grid-template-columns: 1fr;
+  }
+
+  .moodle-nav {
+    display: none;
+  }
+
+  .moodle-nav.open {
+    display: grid;
+  }
+}
+
+.campus-switch {
+  display: grid;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.campus-switch select {
+  min-width: 220px;
+  padding: 0.45rem 0.6rem;
+}
+
+.moodle-shell {
+  min-height: 100vh;
+  background: #f4f6f8;
+}
+
+.moodle-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1.2rem;
+  background: #0f6cbf;
+  color: #fff;
+}
+
+.moodle-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.moodle-brand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.moodle-brand span,
+.moodle-top .user-menu summary {
+  color: #fff;
+}
+
+.moodle-top .user-menu summary {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.moodle-toggle {
+  display: none;
+  border-color: #fff;
+  color: #fff;
+  background: transparent;
+}
+
+.moodle-body {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: calc(100vh - 74px);
+}
+
+.moodle-nav {
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 1rem 0.6rem;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+}
+
+.moodle-nav a {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.7rem 0.8rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.moodle-nav a.active,
+.moodle-nav a:hover {
+  background: #e8f2fb;
+  color: #0f6cbf;
+}
+
+.moodle-main {
+  padding: 1.4rem;
+}
+
+.moodle-hero {
+  background: #fff;
+  border-radius: 12px;
+  padding: 1.2rem 1.4rem;
+  margin-bottom: 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.moodle-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.moodle-course {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 0.6rem;
+  padding-bottom: 1rem;
+}
+
+.moodle-course-head {
+  background: #0f6cbf;
+  color: #fff;
+  padding: 1rem;
+}
+
+.moodle-course-head h2,
+.moodle-course p,
+.moodle-course .btn {
+  margin: 0 1rem;
+}
+
+.moodle-course .btn {
+  justify-self: start;
+}
+
+body.high-contrast .moodle-top,
+body.high-contrast .moodle-nav,
+body.high-contrast .moodle-hero,
+body.high-contrast .moodle-course,
+body.high-contrast .moodle-course-head {
+  background: #111;
+  color: #fff;
+  border-color: #fff;
+}
+
+@media (max-width: 860px) {
+  .moodle-toggle {
+    display: inline-flex;
+  }
+
+  .moodle-body {
+    grid-template-columns: 1fr;
+  }
+
+  .moodle-nav {
+    display: none;
+  }
+
+  .moodle-nav.open {
+    display: grid;
+  }
 }

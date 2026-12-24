@@ -1,25 +1,73 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { injectQuery } from '@tanstack/angular-query';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
+import { AuthService } from '../core/auth.service';
 import { CampusItem } from '../core/models';
-import { DataTable, TableColumn, TableRow } from '../shared/data-table';
+import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-campuses-page',
-  imports: [DataTable],
+  imports: [ReactiveFormsModule, DataTable],
   template: `
     <header class="admin-page-head">
       <h1>Sedes</h1>
-      <p>Sedes oficiales con código DANE, zona y estado reportado por la Secretaría de Educación.</p>
+      <p>Cree sedes, edítelas, desactívelas o márquelas en cierre temporal.</p>
     </header>
-    <section class="admin-board">
-      <app-data-table caption="Sedes institucionales" [columns]="columns" [rows]="rows()" emptyText="No hay sedes cargadas." />
+    @if (auth.hasAnyRole(['Super Admin']) || editingId()) {
+      <form class="admin-board form-grid" [formGroup]="form" (ngSubmit)="save()">
+        <h2>{{ editingId() ? 'Editar sede' : 'Nueva sede' }}</h2>
+        <label>Nombre <input formControlName="name" /></label>
+        <label>Código DANE <input formControlName="daneCode" /></label>
+        <label>Zona
+          <select formControlName="zone">
+            <option value="Urbana">Urbana</option>
+            <option value="Rural">Rural</option>
+          </select>
+        </label>
+        <label>Dirección <input formControlName="address" /></label>
+        <label>Teléfono <input formControlName="phone" /></label>
+        <label>Niveles <input formControlName="levels" /></label>
+        <label>Modelos <input formControlName="models" /></label>
+        <label>Grados <input formControlName="grades" /></label>
+        <label>Estado
+          <select formControlName="status">
+            <option value="Activa">Activa</option>
+            <option value="Cierre temporal">Cierre temporal</option>
+            <option value="Inactiva">Inactiva</option>
+          </select>
+        </label>
+        <button type="submit" [disabled]="form.invalid">{{ editingId() ? 'Guardar cambios' : 'Crear sede' }}</button>
+        @if (editingId()) {
+          <button type="button" class="btn-secondary" (click)="resetForm()">Cancelar</button>
+        }
+      </form>
+    }
+    @if (message()) {
+      <p class="success">{{ message() }}</p>
+    }
+    @if (error()) {
+      <p class="alert">{{ error() }}</p>
+    }
+    <section class="admin-board" style="margin-top: 1.2rem;">
+      <app-data-table
+        caption="Sedes institucionales"
+        [columns]="columns"
+        [rows]="rows()"
+        emptyText="No hay sedes cargadas."
+        (actionClick)="onAction($event)"
+      />
     </section>
   `,
 })
 export class CampusesPage {
   private readonly http = inject(HttpClient);
+  private readonly queryClient = inject(QueryClient);
+  readonly auth = inject(AuthService);
+  readonly editingId = signal<string | null>(null);
+  readonly message = signal('');
+  readonly error = signal('');
   readonly columns: TableColumn[] = [
     { key: 'name', header: 'Sede' },
     { key: 'dane', header: 'Código DANE' },
@@ -28,9 +76,45 @@ export class CampusesPage {
     { key: 'levels', header: 'Niveles' },
     { key: 'status', header: 'Estado', kind: 'status' },
   ];
+  readonly form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    daneCode: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    zone: new FormControl('Rural', { nonNullable: true, validators: [Validators.required] }),
+    address: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    phone: new FormControl('', { nonNullable: true }),
+    levels: new FormControl('', { nonNullable: true }),
+    models: new FormControl('', { nonNullable: true }),
+    grades: new FormControl('', { nonNullable: true }),
+    status: new FormControl('Activa', { nonNullable: true, validators: [Validators.required] }),
+    isMain: new FormControl(false, { nonNullable: true }),
+  });
   readonly campusesQuery = injectQuery(() => ({
-    queryKey: ['public-campuses'],
-    queryFn: () => lastValueFrom(this.http.get<CampusItem[]>('/api/public/campuses')),
+    queryKey: ['admin-campuses'],
+    queryFn: () => lastValueFrom(this.http.get<CampusItem[]>('/api/admin/campuses')),
+  }));
+  readonly saveMutation = injectMutation(() => ({
+    mutationFn: () => {
+      const payload = { ...this.form.getRawValue(), latitude: null, longitude: null };
+      const id = this.editingId();
+      return id
+        ? lastValueFrom(this.http.put<CampusItem>(`/api/admin/campuses/${id}`, payload))
+        : lastValueFrom(this.http.post<CampusItem>('/api/admin/campuses', payload));
+    },
+    onSuccess: async () => {
+      this.message.set(this.editingId() ? 'La sede quedó actualizada.' : 'La sede quedó creada.');
+      this.error.set('');
+      this.resetForm();
+      await this.queryClient.invalidateQueries({ queryKey: ['admin-campuses'] });
+    },
+    onError: () => this.error.set('No fue posible guardar la sede.'),
+  }));
+  readonly statusMutation = injectMutation(() => ({
+    mutationFn: (input: { id: string; status: string }) =>
+      lastValueFrom(this.http.post<CampusItem>(`/api/admin/campuses/${input.id}/status`, { status: input.status })),
+    onSuccess: async () => {
+      this.message.set('El estado de la sede quedó actualizado.');
+      await this.queryClient.invalidateQueries({ queryKey: ['admin-campuses'] });
+    },
   }));
   readonly rows = computed<TableRow[]>(() =>
     (this.campusesQuery.data() ?? []).map((campus) => ({
@@ -44,8 +128,64 @@ export class CampusesPage {
         status: campus.status,
       },
       statuses: {
-        status: { label: campus.status, tone: campus.status === 'Activa' ? 'ok' : 'warn' },
+        status: {
+          label: campus.status,
+          tone: campus.status === 'Activa' ? 'ok' : campus.status === 'Cierre temporal' ? 'warn' : 'off',
+        },
       },
+      actions: [
+        { id: 'edit', label: 'Editar sede', icon: 'fa-solid fa-pen', tone: 'edit' as const },
+        { id: 'activate', label: 'Activar sede', icon: 'fa-solid fa-circle-check', tone: 'ok' as const },
+        { id: 'pause', label: 'Cierre temporal', icon: 'fa-solid fa-pause', tone: 'toggle' as const },
+        { id: 'disable', label: 'Desactivar sede', icon: 'fa-solid fa-ban', tone: 'delete' as const },
+      ],
     })),
   );
+
+  save(): void {
+    this.saveMutation.mutate();
+  }
+
+  resetForm(): void {
+    this.editingId.set(null);
+    this.form.reset({
+      name: '',
+      daneCode: '',
+      zone: 'Rural',
+      address: '',
+      phone: '',
+      levels: '',
+      models: '',
+      grades: '',
+      status: 'Activa',
+      isMain: false,
+    });
+  }
+
+  onAction(event: TableActionEvent): void {
+    const campus = (this.campusesQuery.data() ?? []).find((item) => item.id === event.rowId);
+    if (!campus) {
+      return;
+    }
+
+    if (event.actionId === 'edit') {
+      this.editingId.set(campus.id);
+      this.form.setValue({
+        name: campus.name,
+        daneCode: campus.daneCode,
+        zone: campus.zone,
+        address: campus.address,
+        phone: campus.phone,
+        levels: campus.levels,
+        models: campus.models,
+        grades: campus.grades,
+        status: campus.status,
+        isMain: campus.isMain,
+      });
+      return;
+    }
+
+    const status = event.actionId === 'activate' ? 'Activa' : event.actionId === 'pause' ? 'Cierre temporal' : 'Inactiva';
+    this.statusMutation.mutate({ id: campus.id, status });
+  }
 }

@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { UiStore } from '../core/ui.store';
+import { MenuDismiss } from '../core/menu-dismiss';
 import { SiteFooter } from '../shared/site-footer';
 import { A11yMenu } from '../shared/a11y-menu';
 
@@ -83,10 +84,12 @@ import { A11yMenu } from '../shared/a11y-menu';
 export class PublicLayout implements OnInit {
   private readonly router = inject(Router);
   readonly ui = inject(UiStore);
+  private readonly menus = inject(MenuDismiss);
   query = '';
 
   ngOnInit(): void {
     this.ui.applyPreferences();
+    this.menus.start();
   }
 
   search(): void {

@@ -4,6 +4,8 @@ import { Injectable, signal } from '@angular/core';
 export class UiStore {
   readonly publicMenuOpen = signal(false);
   readonly adminMenuOpen = signal(false);
+  readonly campusMenuOpen = signal(false);
+  readonly a11yMenuOpen = signal(false);
   readonly fontScale = signal(1);
   readonly highContrast = signal(false);
 
@@ -15,9 +17,22 @@ export class UiStore {
     this.adminMenuOpen.update((open) => !open);
   }
 
+  toggleCampusMenu(): void {
+    this.campusMenuOpen.update((open) => !open);
+  }
+
+  toggleA11yMenu(): void {
+    this.a11yMenuOpen.update((open) => !open);
+  }
+
+  closeA11yMenu(): void {
+    this.a11yMenuOpen.set(false);
+  }
+
   closeMenus(): void {
     this.publicMenuOpen.set(false);
     this.adminMenuOpen.set(false);
+    this.campusMenuOpen.set(false);
   }
 
   increaseFont(): void {

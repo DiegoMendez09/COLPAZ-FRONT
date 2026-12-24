@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { UserListItem } from '../core/models';
+import { CampusScopeStore } from '../core/campus-scope.store';
 import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
@@ -34,16 +35,18 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 })
 export class UsersPage {
   private readonly http = inject(HttpClient);
+  private readonly scope = inject(CampusScopeStore);
   readonly query = signal('');
   readonly columns: TableColumn[] = [
     { key: 'username', header: 'Usuario' },
     { key: 'displayName', header: 'Nombre' },
     { key: 'role', header: 'Rol' },
+    { key: 'campus', header: 'Sede' },
     { key: 'active', header: 'Estado', kind: 'status' },
   ];
   readonly usersQuery = injectQuery(() => ({
-    queryKey: ['admin-users'],
-    queryFn: () => lastValueFrom(this.http.get<UserListItem[]>('/api/admin/users')),
+    queryKey: ['admin-users', this.scope.selectedCampusId()],
+    queryFn: () => lastValueFrom(this.http.get<UserListItem[]>(`/api/admin/users${this.scope.campusQuery()}`)),
   }));
   readonly rows = computed<TableRow[]>(() => {
     const value = this.query().trim().toLowerCase();
@@ -55,6 +58,7 @@ export class UsersPage {
           username: user.username,
           displayName: user.displayName,
           role: user.role,
+          campus: user.campusName,
           active: user.isActive ? 'Activo' : 'Inactivo',
         },
         statuses: {

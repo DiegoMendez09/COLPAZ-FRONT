@@ -60,13 +60,13 @@ export const routes: Routes = [
       },
       {
         path: 'academic',
-        canActivate: [roleGuard(['Admin', 'Super Admin', 'Profesor', 'Estudiante'])],
+        canActivate: [roleGuard(['Admin', 'Super Admin'])],
         loadComponent: () => import('./admin/academic-page').then((m) => m.AcademicPage),
         title: 'Académico',
       },
       {
         path: 'schedule',
-        canActivate: [roleGuard(['Admin', 'Super Admin', 'Profesor', 'Estudiante'])],
+        canActivate: [roleGuard(['Admin', 'Super Admin'])],
         loadComponent: () => import('./admin/schedule-page').then((m) => m.SchedulePage),
         title: 'Horario',
       },
@@ -95,7 +95,7 @@ export const routes: Routes = [
       },
       {
         path: 'courses/:id',
-        canActivate: [roleGuard(['Admin', 'Super Admin', 'Profesor', 'Estudiante'])],
+        canActivate: [roleGuard(['Admin', 'Super Admin'])],
         loadComponent: () => import('./admin/course-page').then((m) => m.CoursePage),
         title: 'Curso',
       },
@@ -133,6 +133,33 @@ export const routes: Routes = [
         path: 'denied',
         loadComponent: () => import('./admin/denied-page').then((m) => m.DeniedPage),
         title: 'Acceso denegado',
+      },
+    ],
+  },
+  {
+    path: 'campus',
+    canActivate: [authGuard, roleGuard(['Profesor', 'Estudiante'])],
+    loadComponent: () => import('./campus/campus-layout').then((m) => m.CampusLayout),
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./campus/campus-home-page').then((m) => m.CampusHomePage),
+        title: 'Área personal',
+      },
+      {
+        path: 'courses',
+        loadComponent: () => import('./admin/academic-page').then((m) => m.AcademicPage),
+        title: 'Mis cursos',
+      },
+      {
+        path: 'courses/:id',
+        loadComponent: () => import('./admin/course-page').then((m) => m.CoursePage),
+        title: 'Curso',
+      },
+      {
+        path: 'schedule',
+        loadComponent: () => import('./admin/schedule-page').then((m) => m.SchedulePage),
+        title: 'Horario',
       },
     ],
   },

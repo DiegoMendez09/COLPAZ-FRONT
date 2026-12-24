@@ -3,6 +3,9 @@ export interface CurrentUser {
   username: string;
   displayName: string;
   role: string;
+  campusId: string | null;
+  campusName: string | null;
+  canSeeAllCampuses: boolean;
 }
 
 export interface NewsListItem {
@@ -66,7 +69,7 @@ export interface PublicHome {
 export interface AcademicStructure {
   levels: { id: string; name: string; code?: string }[];
   grades: { id: string; academicLevelId: string; name: string; order: number }[];
-  groups: { id: string; gradeId: string; name: string }[];
+  groups: { id: string; gradeId: string; campusId: string; name: string }[];
   subjects: { id: string; name: string; code?: string }[];
   assignments: { id: string; teacherUserId: string; teacherName: string; subjectId: string; subjectName: string; schoolGroupId: string; groupName: string }[];
   enrollments: { id: string; studentUserId: string; studentName: string; schoolGroupId: string; groupName: string; enrolledOn: string }[];
@@ -94,6 +97,8 @@ export interface CourseListItem {
   groupName: string;
   teacherUserId: string;
   teacherName: string;
+  campusId: string;
+  campusName: string;
 }
 
 export interface CourseDetail {
@@ -138,6 +143,39 @@ export interface UserListItem {
   displayName: string;
   role: string;
   isActive: boolean;
+  campusId: string | null;
+  campusName: string;
+}
+
+export interface BudgetFund {
+  id: string;
+  campusId: string | null;
+  campusName: string;
+  source: string;
+  concept: string;
+  amount: number;
+  receivedOn: string;
+}
+
+export interface BudgetExpense {
+  id: string;
+  campusId: string | null;
+  campusName: string;
+  fundId: string | null;
+  destination: string;
+  concept: string;
+  amount: number;
+  spentOn: string;
+}
+
+export interface TreasurySummary {
+  campusId: string | null;
+  scopeName: string;
+  received: number;
+  spent: number;
+  available: number;
+  funds: BudgetFund[];
+  expenses: BudgetExpense[];
 }
 
 export interface InstitutionProfile {
@@ -209,8 +247,8 @@ export interface CoexistenceCase {
 export const ROLE_HOME: Record<string, string> = {
   Admin: '/admin',
   'Super Admin': '/admin',
-  Profesor: '/admin/academic',
-  Estudiante: '/admin/academic',
+  Profesor: '/campus',
+  Estudiante: '/campus',
   Tesorero: '/admin/treasury',
   Psicoorientadora: '/admin/counseling',
 };

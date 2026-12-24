@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { A11yMenu } from '../shared/a11y-menu';
 import { UiStore } from '../core/ui.store';
+import { MenuDismiss } from '../core/menu-dismiss';
 
 @Component({
   selector: 'app-login-page',
@@ -43,11 +44,13 @@ export class LoginPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly ui = inject(UiStore);
+  private readonly menus = inject(MenuDismiss);
   readonly error = signal('');
   readonly submitting = signal(false);
 
   ngOnInit(): void {
     this.ui.applyPreferences();
+    this.menus.start();
   }
 
   readonly form = new FormGroup({

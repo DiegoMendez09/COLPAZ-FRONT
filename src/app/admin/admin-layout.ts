@@ -1,19 +1,22 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { CampusScopeStore } from '../core/campus-scope.store';
+import { MenuDismiss } from '../core/menu-dismiss';
 import { UiStore } from '../core/ui.store';
 import { SiteFooter } from '../shared/site-footer';
 import { A11yMenu } from '../shared/a11y-menu';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SiteFooter, A11yMenu],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FormsModule, SiteFooter, A11yMenu],
   template: `
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <div class="admin-shell cms-admin">
       <div class="admin-topbar">
         <div class="admin-topbar-inner">
-          <span>Campus institucional</span>
+          <span>Campus institucional · {{ auth.currentUser()?.campusName || 'Sede' }}</span>
           <details class="user-menu">
             <summary>
               <i class="fa-solid fa-user" aria-hidden="true"></i>
@@ -33,10 +36,22 @@ import { A11yMenu } from '../shared/a11y-menu';
             <img src="logo-nsp.png" alt="Logo institucional" />
             <div>
               <strong>Nuestra Señora de la Paz</strong>
-              <span>Administración de contenidos</span>
+              <span>Administración por sedes</span>
               <small>Institución Educativa Técnica</small>
             </div>
           </a>
+          @if (scope.canSeeAll()) {
+            <label class="campus-switch">
+              Sede
+              <select [ngModel]="scope.selectedCampusId()" (ngModelChange)="scope.select($event)">
+                <option value="all">Todas las sedes</option>
+                <option value="general">Tesorería general</option>
+                @for (campus of scope.campuses(); track campus.id) {
+                  <option [value]="campus.id">{{ campus.name }}</option>
+                }
+              </select>
+            </label>
+          }
         </div>
       </header>
       <div class="admin-menubar">
@@ -107,7 +122,10 @@ import { A11yMenu } from '../shared/a11y-menu';
 export class AdminLayout implements OnInit {
   readonly auth = inject(AuthService);
   readonly ui = inject(UiStore);
-  readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Profesor', 'Estudiante']));
+  readonly scope = inject(CampusScopeStore);
+  private readonly menus = inject(MenuDismiss);
+  private readonly router = inject(Router);
+  readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
   readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Tesorero']));
   readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin', 'Psicoorientadora']));
   readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Admin', 'Super Admin']));
@@ -115,5 +133,13 @@ export class AdminLayout implements OnInit {
 
   ngOnInit(): void {
     this.ui.applyPreferences();
+    this.menus.start();
+    if (this.canSeeUsers()) {
+      void this.scope.loadCampuses();
+    }
+    const role = this.auth.currentUser()?.role;
+    if (role === 'Profesor' || role === 'Estudiante') {
+      void this.router.navigateByUrl(this.auth.homeForRole(role));
+    }
   }
 }

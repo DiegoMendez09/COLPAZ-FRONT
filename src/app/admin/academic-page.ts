@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { AcademicStructure, CourseListItem } from '../core/models';
+import { CampusScopeStore } from '../core/campus-scope.store';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
@@ -12,8 +13,8 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
   template: `
     <header class="admin-page-head">
       <h1>Área académica</h1>
-      <p>Niveles, grupos, docentes, matrículas y cursos de primaria y bachillerato.</p>
-      <p><a routerLink="/admin/schedule">Ver horario semanal</a></p>
+      <p>Cursos, grupos y matrículas de la sede seleccionada.</p>
+      <p><a [routerLink]="scheduleLink()">Ver horario semanal</a></p>
     </header>
 
     @if (structureQuery.data(); as data) {
@@ -47,6 +48,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
 export class AcademicPage {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly scope = inject(CampusScopeStore);
   readonly groupColumns: TableColumn[] = [
     { key: 'grade', header: 'Grado' },
     { key: 'group', header: 'Grupo' },
@@ -67,12 +69,12 @@ export class AcademicPage {
     { key: 'summary', header: 'Resumen' },
   ];
   readonly structureQuery = injectQuery(() => ({
-    queryKey: ['admin-structure'],
-    queryFn: () => lastValueFrom(this.http.get<AcademicStructure>('/api/admin/academic/structure')),
+    queryKey: ['admin-structure', this.scope.selectedCampusId()],
+    queryFn: () => lastValueFrom(this.http.get<AcademicStructure>(`/api/admin/academic/structure${this.scope.campusQuery()}`)),
   }));
   readonly coursesQuery = injectQuery(() => ({
-    queryKey: ['admin-courses'],
-    queryFn: () => lastValueFrom(this.http.get<CourseListItem[]>('/api/admin/academic/courses')),
+    queryKey: ['admin-courses', this.scope.selectedCampusId()],
+    queryFn: () => lastValueFrom(this.http.get<CourseListItem[]>(`/api/admin/academic/courses${this.scope.campusQuery()}`)),
   }));
   readonly groupRows = computed<TableRow[]>(() => {
     const data = this.structureQuery.data();
@@ -120,7 +122,12 @@ export class AcademicPage {
   );
 
   openCourse(event: TableActionEvent): void {
-    void this.router.navigate(['/admin/courses', event.rowId]);
+    const base = this.router.url.startsWith('/campus') ? '/campus/courses' : '/admin/courses';
+    void this.router.navigate([base, event.rowId]);
+  }
+
+  scheduleLink(): string {
+    return this.router.url.startsWith('/campus') ? '/campus/schedule' : '/admin/schedule';
   }
 
   levelNames(data: AcademicStructure): string {

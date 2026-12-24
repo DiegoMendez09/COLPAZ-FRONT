@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { injectQuery } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { ScheduleSlot } from '../core/models';
+import { CampusScopeStore } from '../core/campus-scope.store';
 import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
@@ -36,6 +37,7 @@ import { DataTable, TableColumn, TableRow } from '../shared/data-table';
 })
 export class SchedulePage {
   private readonly http = inject(HttpClient);
+  private readonly scope = inject(CampusScopeStore);
   readonly columns: TableColumn[] = [
     { key: 'day', header: 'Día' },
     { key: 'time', header: 'Hora' },
@@ -43,8 +45,8 @@ export class SchedulePage {
     { key: 'teacher', header: 'Docente' },
   ];
   readonly scheduleQuery = injectQuery(() => ({
-    queryKey: ['admin-schedule'],
-    queryFn: () => lastValueFrom(this.http.get<ScheduleSlot[]>('/api/admin/academic/schedule')),
+    queryKey: ['admin-schedule', this.scope.selectedCampusId()],
+    queryFn: () => lastValueFrom(this.http.get<ScheduleSlot[]>(`/api/admin/academic/schedule${this.scope.campusQuery()}`)),
   }));
   readonly groupNames = computed(() => [...new Set((this.scheduleQuery.data() ?? []).map((slot) => slot.groupName))]);
 

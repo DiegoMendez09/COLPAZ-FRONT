@@ -17,11 +17,11 @@ import { A11yMenu } from '../shared/a11y-menu';
     <div class="admin-shell cms-admin">
       <div class="admin-topbar">
         <div class="admin-topbar-inner">
-          <span>Campus institucional · {{ auth.currentUser()?.campusName || 'Sede' }}</span>
+          <span class="admin-context">Administración institucional</span>
           <div class="admin-topbar-user">
             @if (scope.canSeeAll()) {
-              <label class="campus-switch campus-switch-top">
-                Sede
+              <label class="top-campus">
+                <span>Sede</span>
                 <select [ngModel]="scope.selectedCampusId()" (ngModelChange)="scope.select($event)">
                   <option value="all">Todas las sedes</option>
                   <option value="general">Tesorería general</option>
@@ -31,14 +31,13 @@ import { A11yMenu } from '../shared/a11y-menu';
                 </select>
               </label>
             }
-            <div class="admin-identity">
-              <strong>{{ auth.currentUser()?.displayName }}</strong>
-              <small>{{ auth.currentUser()?.role }}</small>
-            </div>
             <details class="user-menu">
-              <summary>
-                <i class="fa-solid fa-user" aria-hidden="true"></i>
-                Cuenta
+              <summary class="account-chip">
+                <span class="account-avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+                <span class="account-text">
+                  <strong>{{ auth.currentUser()?.displayName }}</strong>
+                  <small>{{ auth.currentUser()?.role }}</small>
+                </span>
               </summary>
               <div class="user-menu-panel">
                 <p>{{ auth.currentUser()?.displayName }}</p>

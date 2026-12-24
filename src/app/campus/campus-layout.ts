@@ -76,6 +76,9 @@ export class CampusLayout implements OnInit {
   readonly ui = inject(UiStore);
   readonly canSeeSena = computed(() => {
     const user = this.auth.currentUser();
+    if (user?.campusIsPrimary) {
+      return false;
+    }
     return user?.role === 'Estudiante' || user?.teachingLevel === 'Secundaria';
   });
   private readonly menus = inject(MenuDismiss);

@@ -91,7 +91,9 @@ import { A11yMenu } from '../shared/a11y-menu';
               <summary><i class="fa-solid fa-book-open" aria-hidden="true"></i> Académico</summary>
               <div>
                 <a routerLink="/admin/academic" routerLinkActive="active" (click)="ui.closeMenus()">Área académica</a>
-                <a routerLink="/admin/sena" routerLinkActive="active" (click)="ui.closeMenus()">Convenio SENA</a>
+                @if (canSeeSena()) {
+                  <a routerLink="/admin/sena" routerLinkActive="active" (click)="ui.closeMenus()">Convenio SENA</a>
+                }
               </div>
             </details>
           }
@@ -137,6 +139,13 @@ export class AdminLayout implements OnInit {
   private readonly menus = inject(MenuDismiss);
   private readonly router = inject(Router);
   readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
+  readonly canSeeSena = computed(() => {
+    const user = this.auth.currentUser();
+    if (user?.role === 'Rector') {
+      return true;
+    }
+    return user?.role === 'Coordinador' && user.campusIsPrimary !== true;
+  });
   readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Tesorero']));
   readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Psicoorientadora']));
   readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));

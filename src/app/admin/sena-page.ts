@@ -6,7 +6,7 @@ import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
 import { CampusScopeStore } from '../core/campus-scope.store';
-import { SenaAssignmentItem, SenaCatalog, SenaInstructorItem, UserListItem } from '../core/models';
+import { SenaAssignmentItem, SenaCatalog, SenaInstructorItem, SenaProgramItem, UserListItem } from '../core/models';
 import { AppModal } from '../shared/app-modal';
 import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
@@ -16,9 +16,27 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
   template: `
     <header class="admin-page-head">
       <h1>Convenio SENA</h1>
-      <p>Técnico en instalaciones eléctricas en baja tensión para décimo y once. El docente de secundaria acompaña al instructor SENA. En once hay acompañamiento de tesis y un jurado distinto. Al año siguiente rotan: el jurado toma décimo y quien acompañó once pasa a ser jurado.</p>
+      <p>Cada sede que no es de primaria puede tener su propio técnico. La sede principal ofrece instalaciones eléctricas en baja tensión. Otras sedes pueden manejar convenios distintos, como técnico en economía. El docente de secundaria acompaña al instructor SENA. En once hay acompañamiento de tesis y un jurado distinto. Al año siguiente rotan.</p>
     </header>
     <section class="admin-board">
+      <div class="admin-toolbar">
+        <h2>Convenios por sede</h2>
+        @if (canManage()) {
+          <button type="button" class="btn-add" (click)="startProgram()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Agregar convenio
+          </button>
+        }
+      </div>
+      <app-data-table
+        caption="Convenios SENA por sede"
+        [columns]="programColumns"
+        [rows]="programRows()"
+        emptyText="No hay convenios SENA."
+        (actionClick)="onProgramAction($event)"
+      />
+    </section>
+    <section class="admin-board" style="margin-top: 1.2rem;">
       <div class="admin-toolbar">
         <h2>Instructores SENA</h2>
         @if (canManage()) {
@@ -38,7 +56,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
     </section>
     <section class="admin-board" style="margin-top: 1.2rem;">
       <div class="admin-toolbar">
-        <h2>Asignaciones del técnico</h2>
+        <h2>Asignaciones del convenio</h2>
         @if (canManage()) {
           <button type="button" class="btn-add" (click)="startAssignment()">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -47,13 +65,30 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         }
       </div>
       <app-data-table
-        caption="Asignaciones del técnico"
+        caption="Asignaciones del convenio"
         [columns]="assignmentColumns"
         [rows]="assignmentRows()"
         emptyText="No hay asignaciones SENA."
         (actionClick)="onAssignmentAction($event)"
       />
     </section>
+    <app-modal [open]="programOpen()" [title]="editingProgramId() ? 'Editar convenio' : 'Nuevo convenio'" (closed)="programOpen.set(false)">
+      <form class="form-grid" [formGroup]="programForm" (ngSubmit)="saveProgram()">
+        <label>Sede
+          <select formControlName="campusId">
+            <option value="">Seleccione</option>
+            @for (campus of campusOptions(); track campus.id) {
+              <option [value]="campus.id">{{ campus.name }}</option>
+            }
+          </select>
+        </label>
+        <label>Nombre del técnico <input formControlName="name" /></label>
+        <div class="toolbar-actions">
+          <button type="submit" [disabled]="programForm.invalid">Guardar convenio</button>
+          <button type="button" class="btn-secondary" (click)="programOpen.set(false)">Cancelar</button>
+        </div>
+      </form>
+    </app-modal>
     <app-modal [open]="instructorOpen()" [title]="editingInstructorId() ? 'Editar instructor' : 'Nuevo instructor'" (closed)="instructorOpen.set(false)">
       <form class="form-grid" [formGroup]="instructorForm" (ngSubmit)="saveInstructor()">
         <label>Nombre <input formControlName="fullName" /></label>
@@ -66,15 +101,15 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
     </app-modal>
     <app-modal [open]="assignmentOpen()" [title]="editingAssignmentId() ? 'Editar asignación' : 'Nueva asignación'" (closed)="assignmentOpen.set(false)">
       <form class="form-grid" [formGroup]="assignmentForm" (ngSubmit)="saveAssignment()">
-        <label>Año <input type="number" formControlName="schoolYear" /></label>
-        <label>Sede
-          <select formControlName="campusId" (change)="onCampusChange()">
+        <label>Convenio
+          <select formControlName="programId" (change)="onProgramChange()">
             <option value="">Seleccione</option>
-            @for (campus of campusOptions(); track campus.id) {
-              <option [value]="campus.id">{{ campus.name }}</option>
+            @for (program of programOptions(); track program.id) {
+              <option [value]="program.id">{{ program.name }} · {{ program.campusName }}</option>
             }
           </select>
         </label>
+        <label>Año <input type="number" formControlName="schoolYear" /></label>
         <label>Grado
           <select formControlName="gradeId" (change)="onGradeChange()">
             <option value="">Seleccione</option>
@@ -133,16 +168,25 @@ export class SenaPage {
   private readonly alerts = inject(AlertService);
   readonly auth = inject(AuthService);
   private readonly scope = inject(CampusScopeStore);
+  readonly programOpen = signal(false);
   readonly instructorOpen = signal(false);
   readonly assignmentOpen = signal(false);
+  readonly editingProgramId = signal<string | null>(null);
   readonly editingInstructorId = signal<string | null>(null);
   readonly editingAssignmentId = signal<string | null>(null);
+  readonly programColumns: TableColumn[] = [
+    { key: 'campus', header: 'Sede' },
+    { key: 'name', header: 'Técnico' },
+    { key: 'status', header: 'Estado', kind: 'status' },
+  ];
   readonly instructorColumns: TableColumn[] = [
     { key: 'name', header: 'Instructor' },
     { key: 'document', header: 'Documento' },
     { key: 'status', header: 'Estado', kind: 'status' },
   ];
   readonly assignmentColumns: TableColumn[] = [
+    { key: 'program', header: 'Convenio' },
+    { key: 'campus', header: 'Sede' },
     { key: 'year', header: 'Año' },
     { key: 'group', header: 'Grupo' },
     { key: 'grade', header: 'Grado' },
@@ -151,13 +195,17 @@ export class SenaPage {
     { key: 'jury', header: 'Jurado' },
     { key: 'notes', header: 'Rotación' },
   ];
+  readonly programForm = new FormGroup({
+    campusId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
   readonly instructorForm = new FormGroup({
     fullName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     documentNumber: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
   readonly assignmentForm = new FormGroup({
+    programId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     schoolYear: new FormControl(2026, { nonNullable: true, validators: [Validators.required] }),
-    campusId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     gradeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     schoolGroupId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     gradeOrder: new FormControl(10, { nonNullable: true }),
@@ -166,6 +214,10 @@ export class SenaPage {
     juryTeacherId: new FormControl('', { nonNullable: true }),
     notes: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+  readonly programsQuery = injectQuery(() => ({
+    queryKey: ['admin-sena-programs'],
+    queryFn: () => lastValueFrom(this.http.get<SenaProgramItem[]>('/api/admin/sena/programs')),
+  }));
   readonly instructorsQuery = injectQuery(() => ({
     queryKey: ['admin-sena-instructors'],
     queryFn: () => lastValueFrom(this.http.get<SenaInstructorItem[]>('/api/admin/sena/instructors')),
@@ -183,16 +235,23 @@ export class SenaPage {
     queryFn: () => lastValueFrom(this.http.get<UserListItem[]>('/api/admin/users')),
     enabled: this.canManage(),
   }));
+
   campusOptions(): { id: string; name: string }[] {
     const catalogCampuses = this.catalogQuery.data()?.campuses ?? [];
     if (catalogCampuses.length > 0) {
       return catalogCampuses;
     }
-    return this.scope.campuses().map((campus) => ({ id: campus.id, name: campus.name }));
+    return this.scope.campuses().filter((campus) => !campus.isPrimary).map((campus) => ({ id: campus.id, name: campus.name }));
+  }
+
+  programOptions(): SenaProgramItem[] {
+    const catalogPrograms = this.catalogQuery.data()?.programs ?? [];
+    const programs = catalogPrograms.length > 0 ? catalogPrograms : (this.programsQuery.data() ?? []).filter((item) => item.isActive);
+    return programs.filter((program) => this.matchesSelectedCampus(program.campusId));
   }
 
   gradeOptions(): { id: string; name: string; order: number }[] {
-    const campusId = this.assignmentForm.controls.campusId.value;
+    const campusId = this.selectedProgramCampusId();
     const catalog = this.catalogQuery.data();
     const grades = catalog?.grades ?? [];
     if (!campusId) {
@@ -203,7 +262,7 @@ export class SenaPage {
   }
 
   groupOptions(): { id: string; name: string; gradeId: string; campusId: string; gradeOrder: number }[] {
-    const campusId = this.assignmentForm.controls.campusId.value;
+    const campusId = this.selectedProgramCampusId();
     const gradeId = this.assignmentForm.controls.gradeId.value;
     return (this.catalogQuery.data()?.groups ?? []).filter((group) => {
       const campusOk = !campusId || !group.campusId || group.campusId === campusId;
@@ -221,7 +280,7 @@ export class SenaPage {
   }
 
   teacherOptions(): { id: string; displayName: string; campusId: string | null }[] {
-    const campusId = this.assignmentForm.controls.campusId.value;
+    const campusId = this.selectedProgramCampusId();
     const catalogTeachers = this.catalogQuery.data()?.teachers ?? [];
     const teachers = catalogTeachers.length > 0
       ? catalogTeachers
@@ -234,6 +293,22 @@ export class SenaPage {
     const campusTeachers = teachers.filter((teacher) => !teacher.campusId || teacher.campusId === campusId);
     return campusTeachers.length > 0 ? campusTeachers : teachers;
   }
+
+  readonly programMutation = injectMutation(() => ({
+    mutationFn: () => {
+      const body = this.programForm.getRawValue();
+      const id = this.editingProgramId();
+      return id
+        ? lastValueFrom(this.http.put(`/api/admin/sena/programs/${id}`, body))
+        : lastValueFrom(this.http.post('/api/admin/sena/programs', body));
+    },
+    onSuccess: async () => {
+      this.programOpen.set(false);
+      await this.refreshSena();
+      await this.alerts.success('El convenio SENA quedó guardado.');
+    },
+    onError: async (error: unknown) => this.showError(error, 'No fue posible guardar el convenio.'),
+  }));
   readonly instructorMutation = injectMutation(() => ({
     mutationFn: () => {
       const body = this.instructorForm.getRawValue();
@@ -254,6 +329,7 @@ export class SenaPage {
       const raw = this.assignmentForm.getRawValue();
       const grade = (this.catalogQuery.data()?.grades ?? []).find((item) => item.id === raw.gradeId);
       const body = {
+        programId: raw.programId,
         schoolYear: raw.schoolYear,
         schoolGroupId: raw.schoolGroupId,
         gradeOrder: grade?.order ?? raw.gradeOrder,
@@ -274,6 +350,28 @@ export class SenaPage {
     },
     onError: async (error: unknown) => this.showError(error, 'No fue posible guardar la asignación.'),
   }));
+  readonly programRows = computed<TableRow[]>(() =>
+    (this.programsQuery.data() ?? [])
+      .filter((item) => this.matchesSelectedCampus(item.campusId))
+      .map((item) => ({
+        id: item.id,
+        cells: {
+          campus: item.campusName,
+          name: item.name,
+          status: item.isActive ? 'Activo' : 'Inactivo',
+        },
+        statuses: {
+          status: { label: item.isActive ? 'Activo' : 'Inactivo', tone: item.isActive ? 'ok' : 'off' },
+        },
+        actions: this.canManageCampus(item.campusId)
+          ? [
+              { id: 'edit', label: 'Editar convenio', icon: 'fa-solid fa-pen', tone: 'edit' as const },
+              { id: 'toggle', label: item.isActive ? 'Desactivar convenio' : 'Activar convenio', icon: 'fa-solid fa-rotate', tone: 'toggle' as const },
+              { id: 'delete', label: 'Eliminar convenio', icon: 'fa-solid fa-trash', tone: 'delete' as const },
+            ]
+          : [],
+      })),
+  );
   readonly instructorRows = computed<TableRow[]>(() =>
     (this.instructorsQuery.data() ?? []).map((item) => ({
       id: item.id,
@@ -294,28 +392,67 @@ export class SenaPage {
     })),
   );
   readonly assignmentRows = computed<TableRow[]>(() =>
-    (this.assignmentsQuery.data() ?? []).map((item) => ({
-      id: item.id,
-      cells: {
-        year: String(item.schoolYear),
-        group: item.groupName,
-        grade: String(item.gradeOrder),
-        instructor: item.instructorName,
-        teacher: item.accompanyingTeacherName,
-        jury: item.juryTeacherName || '—',
-        notes: item.notes,
-      },
-      actions: this.canManage()
-        ? [
-            { id: 'edit', label: 'Editar asignación', icon: 'fa-solid fa-pen', tone: 'edit' as const },
-            { id: 'delete', label: 'Eliminar asignación', icon: 'fa-solid fa-trash', tone: 'delete' as const },
-          ]
-        : [],
-    })),
+    (this.assignmentsQuery.data() ?? [])
+      .filter((item) => this.matchesSelectedCampus(item.campusId))
+      .map((item) => ({
+        id: item.id,
+        cells: {
+          program: item.programName,
+          campus: item.campusName,
+          year: String(item.schoolYear),
+          group: item.groupName,
+          grade: String(item.gradeOrder),
+          instructor: item.instructorName,
+          teacher: item.accompanyingTeacherName,
+          jury: item.juryTeacherName || '—',
+          notes: item.notes,
+        },
+        actions: this.canManageCampus(item.campusId)
+          ? [
+              { id: 'edit', label: 'Editar asignación', icon: 'fa-solid fa-pen', tone: 'edit' as const },
+              { id: 'delete', label: 'Eliminar asignación', icon: 'fa-solid fa-trash', tone: 'delete' as const },
+            ]
+          : [],
+      })),
   );
 
   canManage(): boolean {
-    return this.auth.currentUser()?.canPublishDirectly === true;
+    const user = this.auth.currentUser();
+    if (!user) {
+      return false;
+    }
+    if (user.role === 'Rector') {
+      return true;
+    }
+    if (user.role !== 'Coordinador' || !user.campusId) {
+      return false;
+    }
+    const campus = this.scope.campuses().find((item) => item.id === user.campusId);
+    return campus ? !campus.isPrimary : true;
+  }
+
+  canManageCampus(campusId: string): boolean {
+    const user = this.auth.currentUser();
+    if (!user || !this.canManage()) {
+      return false;
+    }
+    if (user.role === 'Rector') {
+      return true;
+    }
+    return user.campusId === campusId;
+  }
+
+  startProgram(): void {
+    this.editingProgramId.set(null);
+    const campuses = this.campusOptions();
+    const selected = this.scope.selectedCampusId();
+    const campusId = selected !== 'all' && selected !== 'general' && campuses.some((campus) => campus.id === selected)
+      ? selected
+      : (this.auth.currentUser()?.campusId && campuses.some((campus) => campus.id === this.auth.currentUser()?.campusId)
+        ? this.auth.currentUser()!.campusId!
+        : '');
+    this.programForm.reset({ campusId, name: '' });
+    this.programOpen.set(true);
   }
 
   startInstructor(): void {
@@ -327,8 +464,8 @@ export class SenaPage {
   startAssignment(): void {
     this.editingAssignmentId.set(null);
     this.assignmentForm.reset({
+      programId: '',
       schoolYear: 2026,
-      campusId: '',
       gradeId: '',
       schoolGroupId: '',
       gradeOrder: 10,
@@ -340,7 +477,7 @@ export class SenaPage {
     this.assignmentOpen.set(true);
   }
 
-  onCampusChange(): void {
+  onProgramChange(): void {
     this.assignmentForm.controls.gradeId.setValue('');
     this.assignmentForm.controls.schoolGroupId.setValue('');
   }
@@ -353,12 +490,43 @@ export class SenaPage {
     }
   }
 
+  saveProgram(): void {
+    this.programMutation.mutate();
+  }
+
   saveInstructor(): void {
     this.instructorMutation.mutate();
   }
 
   saveAssignment(): void {
     this.assignmentMutation.mutate();
+  }
+
+  async onProgramAction(event: TableActionEvent): Promise<void> {
+    const program = (this.programsQuery.data() ?? []).find((item) => item.id === event.rowId);
+    if (!program) {
+      return;
+    }
+    if (event.actionId === 'edit') {
+      this.editingProgramId.set(program.id);
+      this.programForm.setValue({ campusId: program.campusId, name: program.name });
+      this.programOpen.set(true);
+      return;
+    }
+    if (event.actionId === 'toggle') {
+      await lastValueFrom(this.http.post(`/api/admin/sena/programs/${program.id}/toggle`, {}));
+      await this.refreshSena();
+      await this.alerts.success('El estado del convenio quedó actualizado.');
+      return;
+    }
+    if (event.actionId === 'delete') {
+      const confirmed = await this.alerts.confirmDelete('El convenio SENA se eliminará.');
+      if (confirmed) {
+        await lastValueFrom(this.http.delete(`/api/admin/sena/programs/${program.id}`));
+        await this.refreshSena();
+        await this.alerts.success('El convenio SENA quedó eliminado.');
+      }
+    }
   }
 
   async onInstructorAction(event: TableActionEvent): Promise<void> {
@@ -388,8 +556,8 @@ export class SenaPage {
       const group = (this.catalogQuery.data()?.groups ?? []).find((item) => item.id === assignment.schoolGroupId);
       this.editingAssignmentId.set(assignment.id);
       this.assignmentForm.setValue({
+        programId: assignment.programId,
         schoolYear: assignment.schoolYear,
-        campusId: group?.campusId ?? '',
         gradeId: group?.gradeId ?? '',
         schoolGroupId: assignment.schoolGroupId,
         gradeOrder: assignment.gradeOrder,
@@ -411,9 +579,25 @@ export class SenaPage {
     }
   }
 
+  private selectedProgramCampusId(): string {
+    const programId = this.assignmentForm.controls.programId.value;
+    const program = this.programOptions().find((item) => item.id === programId)
+      ?? (this.programsQuery.data() ?? []).find((item) => item.id === programId);
+    return program?.campusId ?? '';
+  }
+
+  private matchesSelectedCampus(campusId: string): boolean {
+    const selected = this.scope.selectedCampusId();
+    if (!this.scope.canSeeAll() || selected === 'all' || selected === 'general') {
+      return true;
+    }
+    return campusId === selected;
+  }
+
   private async refreshSena(): Promise<void> {
     await this.queryClient.invalidateQueries({ queryKey: ['admin-sena'] });
     await this.queryClient.invalidateQueries({ queryKey: ['admin-sena-instructors'] });
+    await this.queryClient.invalidateQueries({ queryKey: ['admin-sena-programs'] });
     await this.queryClient.invalidateQueries({ queryKey: ['admin-sena-catalog'] });
   }
 

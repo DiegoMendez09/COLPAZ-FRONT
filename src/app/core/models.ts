@@ -9,6 +9,7 @@ export interface CurrentUser {
   canPublishDirectly: boolean;
   canReviewRequests: boolean;
   teachingLevel: string | null;
+  campusIsPrimary: boolean;
 }
 
 export interface NewsListItem {
@@ -255,8 +256,20 @@ export interface PublicationRequestItem {
   createdAtUtc: string;
 }
 
+export interface SenaProgramItem {
+  id: string;
+  campusId: string;
+  campusName: string;
+  name: string;
+  isActive: boolean;
+}
+
 export interface SenaAssignmentItem {
   id: string;
+  programId: string;
+  programName: string;
+  campusId: string;
+  campusName: string;
   schoolYear: number;
   schoolGroupId: string;
   groupName: string;
@@ -283,6 +296,7 @@ export interface SenaCatalog {
   groups: { id: string; name: string; gradeId: string; campusId: string; gradeOrder: number }[];
   teachers: { id: string; displayName: string; campusId: string | null }[];
   instructors: SenaInstructorItem[];
+  programs: SenaProgramItem[];
 }
 
 export interface CoexistenceProtocol {

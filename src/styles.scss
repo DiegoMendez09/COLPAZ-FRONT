@@ -1206,6 +1206,7 @@ th {
 
 .toolbar-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
@@ -1657,6 +1658,12 @@ th {
   padding: 1rem;
   margin-top: 1rem;
   background: #f8fbff;
+  min-width: 0;
+}
+
+.course-topic .admin-toolbar,
+.course-period .admin-toolbar {
+  align-items: flex-start;
 }
 
 .course-topic-head {
@@ -1778,10 +1785,20 @@ th {
   border-color: #0f6cbf;
 }
 
-.course-year-label {
-  margin: 0 0 0.8rem;
+.course-year-bar {
+  margin: 0 0 1rem;
+}
+
+.course-year-bar label {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 16rem;
   font-weight: 700;
   color: #0b2a5b;
+}
+
+.course-period h2 {
+  margin-bottom: 0.2rem;
 }
 
 .course-unit-block {

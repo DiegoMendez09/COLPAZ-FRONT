@@ -130,6 +130,7 @@ export interface CourseActivityItem {
   dueAtUtc: string;
   createdAtUtc: string;
   kind?: string;
+  sectionId: string | null;
 }
 
 export interface CourseResourceItem {

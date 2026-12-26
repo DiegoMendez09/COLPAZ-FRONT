@@ -15,7 +15,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
   template: `
     <header class="admin-page-head">
       <h1>Periodos académicos</h1>
-      <p>Defina los periodos del año lectivo. Al crearlos solo se pide el año; las unidades de cada materia se arman con los periodos de ese año.</p>
+      <p>Defina los periodos del año lectivo con su inicio y fin. Cada materia organiza varias unidades dentro de cada periodo.</p>
       <p><a routerLink="/admin/academic">Volver al área académica</a></p>
     </header>
     <section class="admin-board">
@@ -38,6 +38,8 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
         <label>Nombre <input formControlName="name" /></label>
         <label>Año <input type="number" min="2020" formControlName="schoolYear" /></label>
         <label>Orden <input type="number" min="1" formControlName="order" /></label>
+        <label>Inicio <input type="date" formControlName="startsOn" /></label>
+        <label>Fin <input type="date" formControlName="endsOn" /></label>
         <div class="toolbar-actions">
           <button type="submit" [disabled]="form.invalid">Guardar</button>
           <button type="button" class="btn-secondary" (click)="formOpen.set(false)">Cancelar</button>
@@ -56,12 +58,16 @@ export class PeriodsPage {
     { key: 'name', header: 'Periodo' },
     { key: 'year', header: 'Año' },
     { key: 'order', header: 'Orden' },
+    { key: 'starts', header: 'Inicio' },
+    { key: 'ends', header: 'Fin' },
     { key: 'status', header: 'Estado', kind: 'status' },
   ];
   readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     schoolYear: new FormControl(new Date().getFullYear(), { nonNullable: true, validators: [Validators.required, Validators.min(2020)] }),
     order: new FormControl(1, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
+    startsOn: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    endsOn: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
   readonly periodsQuery = injectQuery(() => ({
     queryKey: ['admin-periods'],
@@ -89,6 +95,8 @@ export class PeriodsPage {
         name: item.name,
         year: String(item.schoolYear),
         order: String(item.order),
+        starts: item.startsOn,
+        ends: item.endsOn,
         status: item.isCurrent ? 'En curso' : 'Programado',
       },
       statuses: {
@@ -103,7 +111,7 @@ export class PeriodsPage {
 
   startCreate(): void {
     this.editingId.set(null);
-    this.form.reset({ name: '', schoolYear: new Date().getFullYear(), order: 1 });
+    this.form.reset({ name: '', schoolYear: new Date().getFullYear(), order: 1, startsOn: '', endsOn: '' });
     this.formOpen.set(true);
   }
 
@@ -122,6 +130,8 @@ export class PeriodsPage {
         name: period.name,
         schoolYear: period.schoolYear,
         order: period.order,
+        startsOn: period.startsOn,
+        endsOn: period.endsOn,
       });
       this.formOpen.set(true);
       return;

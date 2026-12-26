@@ -159,24 +159,48 @@ import { AppModal } from '../shared/app-modal';
             </div>
           </section>
 
-          <p class="course-year-label">Unidades del año {{ currentSchoolYear(item) }}</p>
-          @for (section of unitSections(item); track section.id) {
-            <section class="campus-course-section" [id]="'unit-' + section.id">
+          <div class="course-year-bar">
+            <label>
+              Año lectivo
+              <select [value]="selectedYear() || currentSchoolYear(item)" (change)="setYear($event)">
+                @for (year of schoolYears(item); track year) {
+                  <option [value]="year">{{ year }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          @for (period of visiblePeriods(item); track period.id) {
+            <section class="campus-course-section course-period" [id]="'period-' + period.id">
               <div class="admin-toolbar">
                 <div>
-                  <h2>{{ section.title }}</h2>
-                  <p>{{ section.summary }}</p>
+                  <h2>{{ period.name }} {{ period.schoolYear }}</h2>
+                  <p class="muted">Del {{ period.startsOn }} al {{ period.endsOn }}</p>
                 </div>
                 @if (canWrite()) {
-                  <div class="toolbar-actions">
-                    <button type="button" class="btn-secondary" (click)="editSection(section)">Editar unidad</button>
-                    <button type="button" class="btn-add" (click)="startResource(section)">
-                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                      Agregar recurso
-                    </button>
-                  </div>
+                  <button type="button" class="btn-add" (click)="startUnit(period.id)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Agregar unidad
+                  </button>
                 }
               </div>
+              @for (section of periodUnits(item, period.id); track section.id) {
+                <article class="course-topic" [id]="'unit-' + section.id">
+                  <div class="admin-toolbar">
+                    <div>
+                      <h3>{{ section.title }}</h3>
+                      <p>{{ section.summary }}</p>
+                    </div>
+                    @if (canWrite()) {
+                      <div class="toolbar-actions">
+                        <button type="button" class="btn-secondary" (click)="editSection(section)">Editar unidad</button>
+                        <button type="button" class="btn-secondary" (click)="deleteSection(section)">Eliminar unidad</button>
+                        <button type="button" class="btn-add" (click)="startResource(section)">
+                          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                          Agregar recurso
+                        </button>
+                      </div>
+                    }
+                  </div>
               <div class="campus-resource-grid">
                 @for (resource of section.resources; track resource.id) {
                   <article class="campus-resource-card">
@@ -212,14 +236,14 @@ import { AppModal } from '../shared/app-modal';
               <div class="admin-toolbar course-unit-block">
                 <h3>Actividades</h3>
                 @if (canWrite()) {
-                  <button type="button" class="btn-add" (click)="startActivity(section.academicPeriodId)">
+                  <button type="button" class="btn-add" (click)="startActivity(section)">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     Publicar actividad
                   </button>
                 }
               </div>
               <div class="campus-announcement-list">
-                @for (activity of unitActivities(item, section.academicPeriodId); track activity.id) {
+                @for (activity of unitActivities(item, section); track activity.id) {
                   <article class="campus-announcement">
                     <div class="campus-announcement-icon">
                       <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
@@ -254,7 +278,7 @@ import { AppModal } from '../shared/app-modal';
                 }
               </div>
               <div class="campus-announcement-list">
-                @for (assessment of unitAssessments(item, section.academicPeriodId); track assessment.id) {
+                @for (assessment of unitAssessments(item, section); track assessment.id) {
                   <article class="campus-announcement">
                     <div class="campus-announcement-icon">
                       <i [class]="assessment.kind === 'Taller' ? 'fa-solid fa-file-pen' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
@@ -276,10 +300,14 @@ import { AppModal } from '../shared/app-modal';
                   <p>No hay evaluaciones ni talleres en esta unidad.</p>
                 }
               </div>
+                </article>
+              } @empty {
+                <p>Este periodo todavía no tiene unidades.</p>
+              }
             </section>
           } @empty {
             <section class="campus-course-section">
-              <p>No hay periodos creados para el año {{ currentSchoolYear(item) }}.</p>
+              <p>No hay periodos creados para el año {{ selectedYear() || currentSchoolYear(item) }}.</p>
             </section>
           }
         </div>
@@ -290,8 +318,8 @@ import { AppModal } from '../shared/app-modal';
             <button type="button" (click)="scrollTo('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
             <button type="button" (click)="scrollTo('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
             <button type="button" (click)="scrollTo('forum')"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</button>
-            @for (section of unitSections(item); track section.id) {
-              <button type="button" (click)="scrollTo('unit-' + section.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ section.title }}</button>
+            @for (period of visiblePeriods(item); track period.id) {
+              <button type="button" (click)="scrollTo('period-' + period.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ period.name }} {{ period.schoolYear }}</button>
             }
           </section>
           <section>
@@ -304,7 +332,7 @@ import { AppModal } from '../shared/app-modal';
         </aside>
       </div>
 
-      <app-modal [open]="sectionOpen()" title="Editar unidad o material" (closed)="sectionOpen.set(false)">
+      <app-modal [open]="sectionOpen()" [title]="editingSectionId() ? 'Editar unidad o material' : 'Agregar unidad'" (closed)="sectionOpen.set(false)">
         <form class="form-grid" [formGroup]="sectionForm" (ngSubmit)="saveSection()">
           <label>Título <input formControlName="title" /></label>
           <label>Resumen <textarea formControlName="summary"></textarea></label>
@@ -346,14 +374,6 @@ import { AppModal } from '../shared/app-modal';
 
       <app-modal [open]="activityOpen()" [title]="editingActivityId() ? 'Editar actividad' : 'Publicar actividad'" (closed)="activityOpen.set(false)">
         <form class="form-grid" [formGroup]="activityForm" (ngSubmit)="saveActivity()">
-          <label>Periodo
-            <select formControlName="academicPeriodId">
-              <option value="">Seleccione</option>
-              @for (period of yearPeriods(item); track period.id) {
-                <option [value]="period.id">{{ period.name }} {{ period.schoolYear }}</option>
-              }
-            </select>
-          </label>
           <label>Título <input formControlName="title" /></label>
           <label>Descripción <textarea formControlName="description"></textarea></label>
           <label>Fecha de entrega <input type="datetime-local" formControlName="dueAtLocal" /></label>
@@ -417,6 +437,8 @@ export class CoursePage {
   readonly editingSectionId = signal<string | null>(null);
   readonly editingResourceId = signal<string | null>(null);
   readonly editingAssessmentId = signal<string | null>(null);
+  readonly selectedYear = signal(0);
+  readonly creatingPeriodId = signal<string | null>(null);
   readonly announcementForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -430,6 +452,7 @@ export class CoursePage {
   });
   readonly activityForm = new FormGroup({
     academicPeriodId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    sectionId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     dueAtLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -492,6 +515,7 @@ export class CoursePage {
       const raw = this.activityForm.getRawValue();
       const body = {
         academicPeriodId: raw.academicPeriodId,
+        sectionId: raw.sectionId,
         title: raw.title,
         description: raw.description,
         dueAtUtc: new Date(raw.dueAtLocal).toISOString(),
@@ -516,7 +540,15 @@ export class CoursePage {
     mutationFn: () => {
       const raw = this.sectionForm.getRawValue();
       const id = this.editingSectionId();
-      return lastValueFrom(this.http.put(`/api/admin/academic/courses/${this.courseId}/sections/${id}`, raw));
+      const body = {
+        title: raw.title,
+        summary: raw.summary,
+        sortOrder: raw.sortOrder,
+        academicPeriodId: this.creatingPeriodId(),
+      };
+      return id
+        ? lastValueFrom(this.http.put(`/api/admin/academic/courses/${this.courseId}/sections/${id}`, body))
+        : lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/sections`, body));
     },
     onSuccess: async () => {
       this.sectionOpen.set(false);
@@ -628,28 +660,44 @@ export class CoursePage {
     return [...item.periods].map((period) => period.schoolYear).sort((left, right) => right - left)[0] ?? calendarYear;
   }
 
-  yearPeriods(item: CourseDetail) {
-    const year = this.currentSchoolYear(item);
+  schoolYears(item: CourseDetail): number[] {
+    return [...new Set(item.periods.map((period) => period.schoolYear))].sort((left, right) => right - left);
+  }
+
+  visiblePeriods(item: CourseDetail) {
+    const year = this.selectedYear() || this.currentSchoolYear(item);
     return item.periods.filter((period) => period.schoolYear === year).sort((left, right) => left.order - right.order);
+  }
+
+  setYear(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    this.selectedYear.set(Number.isFinite(value) ? value : 0);
   }
 
   materialSection(item: CourseDetail): CourseSectionItem | undefined {
     return item.sections.find((section) => section.title === 'Material' && !section.academicPeriodId);
   }
 
-  unitSections(item: CourseDetail): CourseSectionItem[] {
-    const yearPeriodIds = new Set(this.yearPeriods(item).map((period) => period.id));
+  periodUnits(item: CourseDetail, periodId: string): CourseSectionItem[] {
     return item.sections
-      .filter((section) => !!section.academicPeriodId && yearPeriodIds.has(section.academicPeriodId))
+      .filter((section) => section.academicPeriodId === periodId)
       .sort((left, right) => left.sortOrder - right.sortOrder);
   }
 
-  unitActivities(item: CourseDetail, periodId: string | null): CourseActivityItem[] {
-    return periodId ? item.activities.filter((activity) => activity.academicPeriodId === periodId) : [];
+  unitActivities(item: CourseDetail, section: CourseSectionItem): CourseActivityItem[] {
+    const firstUnit = this.periodUnits(item, section.academicPeriodId ?? '')[0];
+    return item.activities.filter((activity) =>
+      activity.sectionId === section.id
+      || (!activity.sectionId && activity.academicPeriodId === section.academicPeriodId && firstUnit?.id === section.id),
+    );
   }
 
-  unitAssessments(item: CourseDetail, periodId: string | null): CourseAssessmentItem[] {
-    return periodId ? item.assessments.filter((assessment) => assessment.academicPeriodId === periodId) : [];
+  unitAssessments(item: CourseDetail, section: CourseSectionItem): CourseAssessmentItem[] {
+    const firstUnit = this.periodUnits(item, section.academicPeriodId ?? '')[0];
+    return item.assessments.filter((assessment) =>
+      assessment.sectionId === section.id
+      || (!assessment.sectionId && assessment.academicPeriodId === section.academicPeriodId && firstUnit?.id === section.id),
+    );
   }
 
   rootPosts(item: CourseDetail): CourseForumPostItem[] {
@@ -698,10 +746,33 @@ export class CoursePage {
     return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
   }
 
+  startUnit(periodId: string): void {
+    this.editingSectionId.set(null);
+    this.creatingPeriodId.set(periodId);
+    this.sectionForm.reset({ title: '', summary: '', sortOrder: 0 });
+    this.sectionOpen.set(true);
+  }
+
   editSection(section: CourseSectionItem): void {
     this.editingSectionId.set(section.id);
+    this.creatingPeriodId.set(section.academicPeriodId);
     this.sectionForm.setValue({ title: section.title, summary: section.summary, sortOrder: section.sortOrder });
     this.sectionOpen.set(true);
+  }
+
+  async deleteSection(section: CourseSectionItem): Promise<void> {
+    const confirmed = await this.alerts.confirmDelete('La unidad se eliminará. Sus materiales, actividades, evaluaciones y talleres pasan a otra unidad del mismo periodo.');
+    if (!confirmed) {
+      return;
+    }
+    try {
+      await lastValueFrom(this.http.delete(`/api/admin/academic/courses/${this.courseId}/sections/${section.id}`));
+      await this.refreshCourse();
+      await this.alerts.success('La unidad quedó eliminada.');
+    } catch (error: unknown) {
+      const message = (error as { error?: { message?: string } })?.error?.message;
+      await this.alerts.error(message || 'No fue posible eliminar la unidad.');
+    }
   }
 
   startResource(section: CourseSectionItem): void {
@@ -744,10 +815,11 @@ export class CoursePage {
     await this.alerts.success('El recurso quedó eliminado.');
   }
 
-  startActivity(periodId: string | null): void {
+  startActivity(section: CourseSectionItem): void {
     this.editingActivityId.set(null);
     this.activityForm.reset({
-      academicPeriodId: periodId ?? '',
+      academicPeriodId: section.academicPeriodId ?? '',
+      sectionId: section.id,
       title: '',
       description: '',
       dueAtLocal: '',
@@ -759,6 +831,7 @@ export class CoursePage {
     this.editingActivityId.set(activity.id);
     this.activityForm.setValue({
       academicPeriodId: activity.academicPeriodId,
+      sectionId: activity.sectionId ?? '',
       title: activity.title,
       description: activity.description,
       dueAtLocal: this.toLocalInput(activity.dueAtUtc),

@@ -11,7 +11,7 @@ import { CourseListItem } from '../core/models';
   template: `
     <header class="moodle-hero">
       <h1>Mis cursos</h1>
-      <p>Entre a cada curso para ver materiales, anuncios y actividades.</p>
+      <p>Entre a cada curso para ver material, anuncios, foro y las unidades de cada periodo.</p>
       <p><a routerLink="/campus/schedule">Ver horario semanal</a></p>
     </header>
     <section class="moodle-cards">

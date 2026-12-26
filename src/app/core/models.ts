@@ -153,6 +153,61 @@ export interface CourseSectionItem {
   summary: string;
   sortOrder: number;
   resources: CourseResourceItem[];
+  academicPeriodId: string | null;
+}
+
+export interface CourseForumPostItem {
+  id: string;
+  authorUserId: string;
+  authorName: string;
+  parentPostId: string | null;
+  title: string;
+  body: string;
+  createdAtUtc: string;
+}
+
+export interface CourseQuestionOptionItem {
+  id: string;
+  text: string;
+  isCorrect: boolean | null;
+  sortOrder: number;
+}
+
+export interface CourseQuestionItem {
+  id: string;
+  prompt: string;
+  kind: string;
+  sortOrder: number;
+  points: number;
+  options: CourseQuestionOptionItem[];
+}
+
+export interface CourseAttemptAnswerItem {
+  questionId: string;
+  selectedOptionId: string | null;
+  textAnswer: string;
+  fileUrl: string;
+  storageKey: string | null;
+  fileName: string | null;
+  awardedPoints: number | null;
+}
+
+export interface CourseAttemptItem {
+  id: string;
+  assessmentId: string;
+  studentUserId: string;
+  studentName: string;
+  startedAtUtc: string;
+  submittedAtUtc: string | null;
+  score: number | null;
+  answers: CourseAttemptAnswerItem[];
+}
+
+export interface CourseAssessmentDetail {
+  assessment: CourseAssessmentItem;
+  questions: CourseQuestionItem[];
+  attempt: CourseAttemptItem | null;
+  attempts: CourseAttemptItem[];
 }
 
 export interface CourseAssessmentItem {
@@ -171,6 +226,7 @@ export interface CourseAssessmentItem {
   dueAtUtc: string;
   maxScore: number;
   createdAtUtc: string;
+  opensAtUtc: string;
 }
 
 export interface CourseDetail {
@@ -185,6 +241,7 @@ export interface CourseDetail {
   periods: AcademicPeriodItem[];
   sections: CourseSectionItem[];
   assessments: CourseAssessmentItem[];
+  forumPosts: CourseForumPostItem[];
 }
 
 export interface CalendarEntry {

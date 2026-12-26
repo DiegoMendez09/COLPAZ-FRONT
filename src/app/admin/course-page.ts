@@ -1,23 +1,38 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
-import { CourseActivityItem, CourseAssessmentItem, CourseDetail, CourseResourceItem, CourseSectionItem } from '../core/models';
+import {
+  CourseActivityItem,
+  CourseAssessmentItem,
+  CourseDetail,
+  CourseForumPostItem,
+  CourseResourceItem,
+  CourseSectionItem,
+} from '../core/models';
 import { AppModal } from '../shared/app-modal';
 
 @Component({
   selector: 'app-course-page',
-  imports: [ReactiveFormsModule, AppModal, DatePipe],
+  imports: [ReactiveFormsModule, AppModal, DatePipe, RouterLink],
   template: `
     @if (courseQuery.isError()) {
       <p class="alert">No tiene permiso para ver este curso o el curso no existe.</p>
     } @else if (courseQuery.data(); as item) {
+      <nav class="course-crumb" aria-label="Ruta del curso">
+        <a [routerLink]="homeLink()">Inicio</a>
+        <span>›</span>
+        <a [routerLink]="coursesLink()">Mis cursos</a>
+        <span>›</span>
+        <span>{{ item.title }}</span>
+      </nav>
+
       <header class="campus-course-hero">
         <p class="eyebrow">Curso</p>
         <h1>{{ item.title }}</h1>
@@ -25,184 +40,298 @@ import { AppModal } from '../shared/app-modal';
         <p>{{ item.summary }}</p>
       </header>
 
-      <section class="campus-course-section">
-        <div class="admin-toolbar">
-          <h2>Apartados</h2>
-          @if (canWrite()) {
-            <button type="button" class="btn-add" (click)="startSection()">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              Agregar apartado
-            </button>
-          }
-        </div>
-        <p class="muted">Cada apartado agrupa videos, enlaces, archivos y páginas del curso.</p>
-        @for (section of item.sections; track section.id) {
-          <article class="course-topic">
-            <header class="course-topic-head">
-              <div>
-                <h3>{{ section.title }}</h3>
-                @if (section.summary) {
-                  <p>{{ section.summary }}</p>
-                }
-              </div>
-              @if (canWrite()) {
-                <div class="toolbar-actions">
-                  <button type="button" class="btn-secondary" (click)="startResource(section)">Agregar recurso</button>
-                  <button type="button" class="btn-secondary" (click)="editSection(section)">Editar</button>
-                  <button type="button" class="btn-secondary" (click)="deleteSection(section)">Eliminar</button>
-                </div>
-              }
-            </header>
-            <div class="campus-resource-grid">
-              @for (resource of section.resources; track resource.id) {
-                <article class="campus-resource-card">
-                  <i [class]="resourceIcon(resource.kind)" aria-hidden="true"></i>
-                  <div>
-                    <p class="campus-announcement-date">{{ resourceLabel(resource.kind) }}</p>
-                    <h3>{{ resource.title }}</h3>
-                    <p>{{ resource.description }}</p>
-                    @if (resource.kind === 'Page' && resource.body) {
-                      <p>{{ resource.body }}</p>
-                    }
-                    @if (videoEmbed(resource); as embed) {
-                      <iframe class="course-video" [src]="embed" title="{{ resource.title }}" allowfullscreen></iframe>
-                    } @else if (resource.resourceUrl) {
-                      <a [href]="resource.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
-                    }
-                    @if (resource.fileName) {
-                      <p class="muted">Archivo: {{ resource.fileName }}</p>
-                    }
-                    @if (canWrite()) {
-                      <div class="toolbar-actions">
-                        <button type="button" class="btn-secondary" (click)="editResource(resource)">Editar</button>
-                        <button type="button" class="btn-secondary" (click)="deleteResource(resource)">Eliminar</button>
-                      </div>
-                    }
-                  </div>
-                </article>
-              } @empty {
-                <p>Este apartado todavía no tiene recursos.</p>
+      <div class="course-workspace">
+        <div class="course-main">
+          <div class="course-tabs" role="tablist" aria-label="Secciones del curso">
+            <button type="button" role="tab" [class.active]="tab() === 'material'" [attr.aria-selected]="tab() === 'material'" (click)="openTab('material')">Material</button>
+            <button type="button" role="tab" [class.active]="tab() === 'announcements'" [attr.aria-selected]="tab() === 'announcements'" (click)="openTab('announcements')">Anuncios</button>
+            <button type="button" role="tab" [class.active]="tab() === 'forum'" [attr.aria-selected]="tab() === 'forum'" (click)="openTab('forum')">Foro</button>
+          </div>
+
+          <section class="course-units" aria-label="Unidades por periodo">
+            <h2>Unidades</h2>
+            <div class="course-unit-list">
+              @for (section of unitSections(item); track section.id) {
+                <button type="button" class="course-unit-chip" [class.active]="tab() === section.id" (click)="openTab(section.id)">
+                  {{ section.title }}
+                </button>
               }
             </div>
-          </article>
-        } @empty {
-          <p>No hay apartados.</p>
-        }
-      </section>
+          </section>
 
-      <section class="campus-course-section">
-        <div class="admin-toolbar">
-          <h2>Actividades por periodo</h2>
-          @if (canWrite()) {
-            <button type="button" class="btn-add" (click)="startActivity()">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              Publicar actividad
-            </button>
+          @if (tab() === 'material') {
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <div>
+                  <h2>Material</h2>
+                  <p class="muted">Material general de la materia: videos, archivos, enlaces y páginas.</p>
+                </div>
+                @if (canWrite() && materialSection(item); as section) {
+                  <button type="button" class="btn-add" (click)="startResource(section)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Agregar recurso
+                  </button>
+                }
+              </div>
+              @if (canWrite() && materialSection(item); as section) {
+                <button type="button" class="btn-secondary" (click)="editSection(section)">Editar material</button>
+              }
+              <div class="campus-resource-grid">
+                @for (resource of materialSection(item)?.resources ?? []; track resource.id) {
+                  <article class="campus-resource-card">
+                    <i [class]="resourceIcon(resource.kind)" aria-hidden="true"></i>
+                    <div>
+                      <p class="campus-announcement-date">{{ resourceLabel(resource.kind) }}</p>
+                      <h3>{{ resource.title }}</h3>
+                      <p>{{ resource.description }}</p>
+                      @if (resource.kind === 'Page' && resource.body) {
+                        <p>{{ resource.body }}</p>
+                      }
+                      @if (videoEmbed(resource); as embed) {
+                        <iframe class="course-video" [src]="embed" title="{{ resource.title }}" allowfullscreen></iframe>
+                      } @else if (resource.resourceUrl) {
+                        <a [href]="resource.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
+                      }
+                      @if (resource.fileName) {
+                        <p class="muted">Archivo: {{ resource.fileName }}</p>
+                      }
+                      @if (canWrite()) {
+                        <div class="toolbar-actions">
+                          <button type="button" class="btn-secondary" (click)="editResource(resource)">Editar</button>
+                          <button type="button" class="btn-secondary" (click)="deleteResource(resource)">Eliminar</button>
+                        </div>
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  <p>Este material todavía no tiene recursos.</p>
+                }
+              </div>
+            </section>
+          }
+
+          @if (tab() === 'announcements') {
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <div>
+                  <h2>Anuncios</h2>
+                  <p class="muted">Los anuncios son generales del curso y no dependen del periodo.</p>
+                </div>
+                @if (canWrite()) {
+                  <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
+                    <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                    Publicar anuncio
+                  </button>
+                }
+              </div>
+              <div class="campus-announcement-list">
+                @for (announcement of item.announcements; track announcement.id) {
+                  <article class="campus-announcement">
+                    <div class="campus-announcement-icon">
+                      <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                      <p class="campus-announcement-date">{{ announcement.publishedAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                      <h3>{{ announcement.title }}</h3>
+                      <p>{{ announcement.body }}</p>
+                    </div>
+                  </article>
+                } @empty {
+                  <p>No hay anuncios.</p>
+                }
+              </div>
+            </section>
+          }
+
+          @if (tab() === 'forum') {
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <div>
+                  <h2>Foro</h2>
+                  <p class="muted">Espacio de conversación de esta materia.</p>
+                </div>
+              </div>
+              <form class="form-grid course-forum-form" [formGroup]="forumForm" (ngSubmit)="publishForum()">
+                <label>Título <input formControlName="title" /></label>
+                <label>Mensaje <textarea formControlName="body"></textarea></label>
+                <div class="toolbar-actions">
+                  <button type="submit" [disabled]="forumForm.invalid">Publicar en el foro</button>
+                </div>
+              </form>
+              <div class="course-forum-list">
+                @for (post of rootPosts(item); track post.id) {
+                  <article class="course-forum-post">
+                    <p class="campus-announcement-date">{{ post.authorName }} · {{ post.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                    <h3>{{ post.title }}</h3>
+                    <p>{{ post.body }}</p>
+                    @for (reply of repliesOf(item, post.id); track reply.id) {
+                      <article class="course-forum-reply">
+                        <p class="campus-announcement-date">{{ reply.authorName }} · {{ reply.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                        <p>{{ reply.body }}</p>
+                      </article>
+                    }
+                    <form class="form-grid" [formGroup]="replyForm" (ngSubmit)="publishReply(post)">
+                      <label>Responder <textarea formControlName="body"></textarea></label>
+                      <button type="submit" class="btn-secondary" [disabled]="replyForm.invalid">Responder</button>
+                    </form>
+                  </article>
+                } @empty {
+                  <p>Todavía no hay mensajes en el foro.</p>
+                }
+              </div>
+            </section>
+          }
+
+          @if (currentUnit(item); as section) {
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <div>
+                  <h2>{{ section.title }}</h2>
+                  <p>{{ section.summary }}</p>
+                </div>
+                @if (canWrite()) {
+                  <div class="toolbar-actions">
+                    <button type="button" class="btn-secondary" (click)="editSection(section)">Editar unidad</button>
+                    <button type="button" class="btn-add" (click)="startResource(section)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                      Agregar recurso
+                    </button>
+                  </div>
+                }
+              </div>
+              <div class="campus-resource-grid">
+                @for (resource of section.resources; track resource.id) {
+                  <article class="campus-resource-card">
+                    <i [class]="resourceIcon(resource.kind)" aria-hidden="true"></i>
+                    <div>
+                      <p class="campus-announcement-date">{{ resourceLabel(resource.kind) }}</p>
+                      <h3>{{ resource.title }}</h3>
+                      <p>{{ resource.description }}</p>
+                      @if (resource.kind === 'Page' && resource.body) {
+                        <p>{{ resource.body }}</p>
+                      }
+                      @if (videoEmbed(resource); as embed) {
+                        <iframe class="course-video" [src]="embed" title="{{ resource.title }}" allowfullscreen></iframe>
+                      } @else if (resource.resourceUrl) {
+                        <a [href]="resource.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
+                      }
+                      @if (resource.fileName) {
+                        <p class="muted">Archivo: {{ resource.fileName }}</p>
+                      }
+                      @if (canWrite()) {
+                        <div class="toolbar-actions">
+                          <button type="button" class="btn-secondary" (click)="editResource(resource)">Editar</button>
+                          <button type="button" class="btn-secondary" (click)="deleteResource(resource)">Eliminar</button>
+                        </div>
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  <p>Esta unidad todavía no tiene videos, archivos ni enlaces.</p>
+                }
+              </div>
+            </section>
+
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <h2>Actividades</h2>
+                @if (canWrite()) {
+                  <button type="button" class="btn-add" (click)="startActivity(section.academicPeriodId)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Publicar actividad
+                  </button>
+                }
+              </div>
+              <div class="campus-announcement-list">
+                @for (activity of unitActivities(item, section.academicPeriodId); track activity.id) {
+                  <article class="campus-announcement">
+                    <div class="campus-announcement-icon">
+                      <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                      <p class="campus-announcement-date">Entrega {{ activity.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                      <h3>{{ activity.title }}</h3>
+                      <p>{{ activity.description }}</p>
+                      @if (canWrite()) {
+                        <div class="toolbar-actions">
+                          <button type="button" class="btn-secondary" (click)="editActivity(activity)">Editar</button>
+                          <button type="button" class="btn-secondary" (click)="deleteActivity(activity)">Eliminar</button>
+                        </div>
+                      }
+                    </div>
+                  </article>
+                } @empty {
+                  <p>No hay actividades en esta unidad.</p>
+                }
+              </div>
+            </section>
+
+            <section class="campus-course-section">
+              <div class="admin-toolbar">
+                <div>
+                  <h2>Evaluaciones y talleres</h2>
+                  <p class="muted">Cada evaluación se programa con preguntas de opción múltiple, archivo o respuesta libre.</p>
+                </div>
+                @if (canWrite()) {
+                  <button type="button" class="btn-add" (click)="startAssessment(section)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    Publicar evaluación o taller
+                  </button>
+                }
+              </div>
+              <div class="campus-announcement-list">
+                @for (assessment of unitAssessments(item, section.academicPeriodId); track assessment.id) {
+                  <article class="campus-announcement">
+                    <div class="campus-announcement-icon">
+                      <i [class]="assessment.kind === 'Taller' ? 'fa-solid fa-file-pen' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                      <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · abre {{ assessment.opensAtUtc | date: 'd MMM y, h:mm a' }} · cierra {{ assessment.dueAtUtc | date: 'd MMM y, h:mm a' }} · nota máxima {{ assessment.maxScore }}</p>
+                      <h3>{{ assessment.title }}</h3>
+                      <p>{{ assessment.description }}</p>
+                      <div class="toolbar-actions">
+                        <a class="btn" [routerLink]="assessmentLink(assessment.id)">Abrir evaluación</a>
+                        @if (canWrite()) {
+                          <button type="button" class="btn-secondary" (click)="editAssessment(assessment)">Editar</button>
+                          <button type="button" class="btn-secondary" (click)="deleteAssessment(assessment)">Eliminar</button>
+                        }
+                      </div>
+                    </div>
+                  </article>
+                } @empty {
+                  <p>No hay evaluaciones ni talleres en esta unidad.</p>
+                }
+              </div>
+            </section>
           }
         </div>
-        <label class="calendar-filter">
-          Periodo
-          <select [value]="periodId()" (change)="setPeriod($event)">
-            <option value="">Todos los periodos</option>
-            @for (period of item.periods; track period.id) {
-              <option [value]="period.id">{{ period.name }} {{ period.schoolYear }}</option>
+
+        <aside class="course-sidebar">
+          <section>
+            <h2>Otros accesos</h2>
+            <button type="button" (click)="openTab('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
+            <button type="button" (click)="openTab('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
+            <button type="button" (click)="openTab('forum')"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</button>
+            @for (section of unitSections(item); track section.id) {
+              <button type="button" (click)="openTab(section.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ section.title }}</button>
             }
-          </select>
-        </label>
-        <div class="campus-announcement-list">
-          @for (activity of visibleActivities(); track activity.id) {
-            <article class="campus-announcement">
-              <div class="campus-announcement-icon">
-                <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
-              </div>
-              <div>
-                <p class="campus-announcement-date">{{ activity.periodName }} {{ activity.schoolYear }} · entrega {{ activity.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                <h3>{{ activity.title }}</h3>
-                <p>{{ activity.description }}</p>
-                @if (canWrite()) {
-                  <div class="toolbar-actions">
-                    <button type="button" class="btn-secondary" (click)="editActivity(activity)">Editar</button>
-                    <button type="button" class="btn-secondary" (click)="deleteActivity(activity)">Eliminar</button>
-                  </div>
-                }
-              </div>
-            </article>
-          } @empty {
-            <p>No hay actividades en este periodo.</p>
-          }
-        </div>
-      </section>
+          </section>
+          <section>
+            <h2>Tu profesor</h2>
+            <p class="course-teacher">
+              <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
+              {{ item.teacherName }}
+            </p>
+          </section>
+        </aside>
+      </div>
 
-      <section class="campus-course-section">
-        <div class="admin-toolbar">
-          <h2>Evaluaciones y talleres</h2>
-          @if (canWrite()) {
-            <button type="button" class="btn-add" (click)="startAssessment()">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              Publicar evaluación o taller
-            </button>
-          }
-        </div>
-        <p class="muted">Las evaluaciones corresponden a los quices y los talleres a los parciales.</p>
-        <div class="campus-announcement-list">
-          @for (assessment of visibleAssessments(); track assessment.id) {
-            <article class="campus-announcement">
-              <div class="campus-announcement-icon">
-                <i [class]="assessment.kind === 'Taller' ? 'fa-solid fa-file-pen' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
-              </div>
-              <div>
-                <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · {{ assessment.periodName }} {{ assessment.schoolYear }} · {{ assessment.dueAtUtc | date: 'd MMM y, h:mm a' }} · nota máxima {{ assessment.maxScore }}</p>
-                <h3>{{ assessment.title }}</h3>
-                <p>{{ assessment.description }}</p>
-                @if (canWrite()) {
-                  <div class="toolbar-actions">
-                    <button type="button" class="btn-secondary" (click)="editAssessment(assessment)">Editar</button>
-                    <button type="button" class="btn-secondary" (click)="deleteAssessment(assessment)">Eliminar</button>
-                  </div>
-                }
-              </div>
-            </article>
-          } @empty {
-            <p>No hay evaluaciones ni talleres en este periodo.</p>
-          }
-        </div>
-      </section>
-
-      <section class="campus-course-section">
-        <div class="admin-toolbar">
-          <h2>Anuncios</h2>
-          @if (canWrite()) {
-            <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
-              <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
-              Publicar anuncio
-            </button>
-          }
-        </div>
-        <p class="muted">Los anuncios son generales del curso y no dependen del periodo.</p>
-        <div class="campus-announcement-list">
-          @for (announcement of item.announcements; track announcement.id) {
-            <article class="campus-announcement">
-              <div class="campus-announcement-icon">
-                <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
-              </div>
-              <div>
-                <p class="campus-announcement-date">{{ announcement.publishedAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                <h3>{{ announcement.title }}</h3>
-                <p>{{ announcement.body }}</p>
-              </div>
-            </article>
-          } @empty {
-            <p>No hay anuncios.</p>
-          }
-        </div>
-      </section>
-
-      <app-modal [open]="sectionOpen()" [title]="editingSectionId() ? 'Editar apartado' : 'Agregar apartado'" (closed)="sectionOpen.set(false)">
+      <app-modal [open]="sectionOpen()" title="Editar unidad o material" (closed)="sectionOpen.set(false)">
         <form class="form-grid" [formGroup]="sectionForm" (ngSubmit)="saveSection()">
           <label>Título <input formControlName="title" /></label>
           <label>Resumen <textarea formControlName="summary"></textarea></label>
           <div class="toolbar-actions">
-            <button type="submit" [disabled]="sectionForm.invalid">Guardar apartado</button>
+            <button type="submit" [disabled]="sectionForm.invalid">Guardar</button>
             <button type="button" class="btn-secondary" (click)="sectionOpen.set(false)">Cancelar</button>
           </div>
         </form>
@@ -210,13 +339,6 @@ import { AppModal } from '../shared/app-modal';
 
       <app-modal [open]="resourceOpen()" [title]="editingResourceId() ? 'Editar recurso' : 'Agregar recurso'" (closed)="resourceOpen.set(false)">
         <form class="form-grid" [formGroup]="resourceForm" (ngSubmit)="saveResource()">
-          <label>Apartado
-            <select formControlName="sectionId">
-              @for (section of item.sections; track section.id) {
-                <option [value]="section.id">{{ section.title }}</option>
-              }
-            </select>
-          </label>
           <label>Tipo
             <select formControlName="kind">
               <option value="Video">Video</option>
@@ -272,25 +394,10 @@ import { AppModal } from '../shared/app-modal';
               <option value="Taller">Taller</option>
             </select>
           </label>
-          <label>Periodo
-            <select formControlName="academicPeriodId">
-              <option value="">Seleccione</option>
-              @for (period of item.periods; track period.id) {
-                <option [value]="period.id">{{ period.name }} {{ period.schoolYear }}</option>
-              }
-            </select>
-          </label>
-          <label>Apartado
-            <select formControlName="sectionId">
-              <option value="">Sin apartado</option>
-              @for (section of item.sections; track section.id) {
-                <option [value]="section.id">{{ section.title }}</option>
-              }
-            </select>
-          </label>
           <label>Título <input formControlName="title" /></label>
           <label>Descripción <textarea formControlName="description"></textarea></label>
-          <label>Fecha <input type="datetime-local" formControlName="dueAtLocal" /></label>
+          <label>Apertura <input type="datetime-local" formControlName="opensAtLocal" /></label>
+          <label>Cierre <input type="datetime-local" formControlName="dueAtLocal" /></label>
           <label>Nota máxima <input type="number" min="0.1" step="0.1" formControlName="maxScore" /></label>
           <div class="toolbar-actions">
             <button type="submit" [disabled]="assessmentForm.invalid">Guardar</button>
@@ -317,11 +424,13 @@ import { AppModal } from '../shared/app-modal';
 export class CoursePage {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly queryClient = inject(QueryClient);
   private readonly alerts = inject(AlertService);
   private readonly sanitizer = inject(DomSanitizer);
   readonly courseId = this.route.snapshot.paramMap.get('id') ?? '';
+  readonly tab = signal('material');
   readonly announcementOpen = signal(false);
   readonly activityOpen = signal(false);
   readonly sectionOpen = signal(false);
@@ -331,9 +440,15 @@ export class CoursePage {
   readonly editingSectionId = signal<string | null>(null);
   readonly editingResourceId = signal<string | null>(null);
   readonly editingAssessmentId = signal<string | null>(null);
-  readonly periodId = signal('');
   readonly announcementForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+  readonly forumForm = new FormGroup({
+    title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+  readonly replyForm = new FormGroup({
     body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
   readonly activityForm = new FormGroup({
@@ -363,6 +478,7 @@ export class CoursePage {
     sectionId: new FormControl('', { nonNullable: true }),
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    opensAtLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     dueAtLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     maxScore: new FormControl(5, { nonNullable: true, validators: [Validators.required, Validators.min(0.1)] }),
   });
@@ -370,16 +486,6 @@ export class CoursePage {
     queryKey: ['admin-course', this.courseId],
     queryFn: () => lastValueFrom(this.http.get<CourseDetail>(`/api/admin/academic/courses/${this.courseId}`)),
   }));
-  readonly visibleActivities = computed(() => {
-    const activities = this.courseQuery.data()?.activities ?? [];
-    const periodId = this.periodId();
-    return periodId ? activities.filter((item) => item.academicPeriodId === periodId) : activities;
-  });
-  readonly visibleAssessments = computed(() => {
-    const assessments = this.courseQuery.data()?.assessments ?? [];
-    const periodId = this.periodId();
-    return periodId ? assessments.filter((item) => item.academicPeriodId === periodId) : assessments;
-  });
   readonly announcementMutation = injectMutation(() => ({
     mutationFn: () => lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/announcements`, this.announcementForm.getRawValue())),
     onSuccess: async () => {
@@ -389,6 +495,20 @@ export class CoursePage {
       await this.alerts.success('El anuncio quedó publicado.');
     },
     onError: async () => this.alerts.error('No fue posible publicar el anuncio.'),
+  }));
+  readonly forumMutation = injectMutation(() => ({
+    mutationFn: (body: { title: string; body: string; parentPostId: string | null }) =>
+      lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/forum`, body)),
+    onSuccess: async () => {
+      this.forumForm.reset({ title: '', body: '' });
+      this.replyForm.reset({ body: '' });
+      await this.refreshCourse();
+      await this.alerts.success('El mensaje quedó publicado en el foro.');
+    },
+    onError: async (error: unknown) => {
+      const message = (error as { error?: { message?: string } })?.error?.message;
+      await this.alerts.error(message || 'No fue posible publicar en el foro.');
+    },
   }));
   readonly activityMutation = injectMutation(() => ({
     mutationFn: () => {
@@ -419,18 +539,16 @@ export class CoursePage {
     mutationFn: () => {
       const raw = this.sectionForm.getRawValue();
       const id = this.editingSectionId();
-      return id
-        ? lastValueFrom(this.http.put(`/api/admin/academic/courses/${this.courseId}/sections/${id}`, raw))
-        : lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/sections`, raw));
+      return lastValueFrom(this.http.put(`/api/admin/academic/courses/${this.courseId}/sections/${id}`, raw));
     },
     onSuccess: async () => {
       this.sectionOpen.set(false);
       await this.refreshCourse();
-      await this.alerts.success('El apartado quedó guardado.');
+      await this.alerts.success('La unidad quedó guardada.');
     },
     onError: async (error: unknown) => {
       const message = (error as { error?: { message?: string } })?.error?.message;
-      await this.alerts.error(message || 'No fue posible guardar el apartado.');
+      await this.alerts.error(message || 'No fue posible guardar la unidad.');
     },
   }));
   readonly resourceMutation = injectMutation(() => ({
@@ -472,6 +590,7 @@ export class CoursePage {
         kind: raw.kind,
         title: raw.title,
         description: raw.description,
+        opensAtUtc: new Date(raw.opensAtLocal).toISOString(),
         dueAtUtc: new Date(raw.dueAtLocal).toISOString(),
         maxScore: Number(raw.maxScore),
       };
@@ -496,8 +615,49 @@ export class CoursePage {
     return this.auth.hasAnyRole(['Coordinador', 'Rector', 'Profesor']);
   }
 
-  setPeriod(event: Event): void {
-    this.periodId.set((event.target as HTMLSelectElement).value);
+  homeLink(): string {
+    return this.auth.hasAnyRole(['Coordinador', 'Rector']) ? '/admin' : '/campus';
+  }
+
+  coursesLink(): string {
+    return this.auth.hasAnyRole(['Coordinador', 'Rector']) ? '/admin/academic' : '/campus/courses';
+  }
+
+  assessmentLink(assessmentId: string): string[] {
+    const base = this.router.url.startsWith('/admin') ? '/admin/courses' : '/campus/courses';
+    return [base, this.courseId, 'assessments', assessmentId];
+  }
+
+  openTab(tab: string): void {
+    this.tab.set(tab);
+  }
+
+  materialSection(item: CourseDetail): CourseSectionItem | undefined {
+    return item.sections.find((section) => section.title === 'Material' && !section.academicPeriodId);
+  }
+
+  unitSections(item: CourseDetail): CourseSectionItem[] {
+    return item.sections.filter((section) => !!section.academicPeriodId).sort((left, right) => left.sortOrder - right.sortOrder);
+  }
+
+  currentUnit(item: CourseDetail): CourseSectionItem | undefined {
+    return this.unitSections(item).find((section) => section.id === this.tab());
+  }
+
+  unitActivities(item: CourseDetail, periodId: string | null): CourseActivityItem[] {
+    return periodId ? item.activities.filter((activity) => activity.academicPeriodId === periodId) : [];
+  }
+
+  unitAssessments(item: CourseDetail, periodId: string | null): CourseAssessmentItem[] {
+    return periodId ? item.assessments.filter((assessment) => assessment.academicPeriodId === periodId) : [];
+  }
+
+  rootPosts(item: CourseDetail): CourseForumPostItem[] {
+    return item.forumPosts.filter((post) => !post.parentPostId);
+  }
+
+  repliesOf(item: CourseDetail, postId: string): CourseForumPostItem[] {
+    return item.forumPosts.filter((post) => post.parentPostId === postId);
   }
 
   resourceLabel(kind: string): string {
@@ -538,31 +698,10 @@ export class CoursePage {
     return embed ? this.sanitizer.bypassSecurityTrustResourceUrl(embed) : null;
   }
 
-  startSection(): void {
-    this.editingSectionId.set(null);
-    this.sectionForm.reset({ title: '', summary: '', sortOrder: (this.courseQuery.data()?.sections.length ?? 0) + 1 });
-    this.sectionOpen.set(true);
-  }
-
   editSection(section: CourseSectionItem): void {
     this.editingSectionId.set(section.id);
     this.sectionForm.setValue({ title: section.title, summary: section.summary, sortOrder: section.sortOrder });
     this.sectionOpen.set(true);
-  }
-
-  async deleteSection(section: CourseSectionItem): Promise<void> {
-    const confirmed = await this.alerts.confirmDelete('El apartado se eliminará y sus recursos pasarán a otro apartado.');
-    if (!confirmed) {
-      return;
-    }
-    try {
-      await lastValueFrom(this.http.delete(`/api/admin/academic/courses/${this.courseId}/sections/${section.id}`));
-      await this.refreshCourse();
-      await this.alerts.success('El apartado quedó eliminado.');
-    } catch (error: unknown) {
-      const message = (error as { error?: { message?: string } })?.error?.message;
-      await this.alerts.error(message || 'No fue posible eliminar el apartado.');
-    }
   }
 
   startResource(section: CourseSectionItem): void {
@@ -605,11 +744,10 @@ export class CoursePage {
     await this.alerts.success('El recurso quedó eliminado.');
   }
 
-  startActivity(): void {
+  startActivity(periodId: string | null): void {
     this.editingActivityId.set(null);
-    const current = (this.courseQuery.data()?.periods ?? []).find((period) => period.isCurrent);
     this.activityForm.reset({
-      academicPeriodId: current?.id ?? '',
+      academicPeriodId: periodId ?? '',
       title: '',
       description: '',
       dueAtLocal: '',
@@ -639,15 +777,15 @@ export class CoursePage {
     await this.alerts.success('La actividad quedó eliminada.');
   }
 
-  startAssessment(): void {
+  startAssessment(section: CourseSectionItem): void {
     this.editingAssessmentId.set(null);
-    const current = (this.courseQuery.data()?.periods ?? []).find((period) => period.isCurrent);
     this.assessmentForm.reset({
       kind: 'Evaluacion',
-      academicPeriodId: current?.id ?? '',
-      sectionId: this.courseQuery.data()?.sections[0]?.id ?? '',
+      academicPeriodId: section.academicPeriodId ?? '',
+      sectionId: section.id,
       title: '',
       description: '',
+      opensAtLocal: '',
       dueAtLocal: '',
       maxScore: 5,
     });
@@ -662,6 +800,7 @@ export class CoursePage {
       sectionId: assessment.sectionId ?? '',
       title: assessment.title,
       description: assessment.description,
+      opensAtLocal: this.toLocalInput(assessment.opensAtUtc),
       dueAtLocal: this.toLocalInput(assessment.dueAtUtc),
       maxScore: assessment.maxScore,
     });
@@ -681,6 +820,16 @@ export class CoursePage {
 
   addAnnouncement(): void {
     this.announcementMutation.mutate();
+  }
+
+  publishForum(): void {
+    const raw = this.forumForm.getRawValue();
+    this.forumMutation.mutate({ title: raw.title, body: raw.body, parentPostId: null });
+  }
+
+  publishReply(post: CourseForumPostItem): void {
+    const raw = this.replyForm.getRawValue();
+    this.forumMutation.mutate({ title: 'Respuesta', body: raw.body, parentPostId: post.id });
   }
 
   saveActivity(): void {

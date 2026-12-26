@@ -1722,6 +1722,184 @@ th {
   font-size: 0.9rem;
 }
 
+.course-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+  color: #4d6480;
+}
+
+.course-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 1.2rem;
+  align-items: start;
+}
+
+.course-tabs,
+.course-unit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.course-tabs button,
+.course-unit-chip,
+.course-sidebar button,
+.quiz-nav-grid button,
+.quiz-grade-toggle {
+  border: 1px solid #c5d7ea;
+  background: #fff;
+  color: #0b2a5b;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+}
+
+.course-tabs button:hover,
+.course-unit-chip:hover,
+.course-sidebar button:hover,
+.quiz-nav-grid button:hover,
+.quiz-grade-toggle:hover {
+  background: #e8f2fb;
+  color: #0b2a5b;
+}
+
+.course-tabs button.active,
+.course-unit-chip.active,
+.quiz-nav-grid button.active,
+.course-tabs button.active:hover,
+.course-unit-chip.active:hover,
+.quiz-nav-grid button.active:hover {
+  background: #0f6cbf;
+  color: #fff;
+  border-color: #0f6cbf;
+}
+
+.course-units h2,
+.course-sidebar h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.course-sidebar {
+  display: grid;
+  gap: 1rem;
+}
+
+.course-sidebar section,
+.quiz-info-card,
+.quiz-grade-card,
+.quiz-status,
+.quiz-nav,
+.quiz-question,
+.quiz-attempt-card,
+.course-forum-post {
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--shadow);
+}
+
+.course-sidebar section {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.course-sidebar button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.course-teacher {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.course-forum-list,
+.quiz-option-editor {
+  display: grid;
+  gap: 1rem;
+}
+
+.course-forum-reply {
+  margin: 0.7rem 0 0.7rem 1rem;
+  padding: 0.7rem 0.8rem;
+  border-left: 3px solid #0f6cbf;
+  background: #f7fbff;
+}
+
+.quiz-info-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.quiz-grade-card {
+  margin-bottom: 1rem;
+}
+
+.quiz-grade-toggle {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-weight: 700;
+}
+
+.quiz-take {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 1rem;
+}
+
+.quiz-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 2.2rem);
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+
+.quiz-option {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: #eef6ff;
+}
+
+.quiz-option.selected {
+  background: #fff4c2;
+}
+
+.quiz-attempt-card {
+  margin-top: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .course-workspace,
+  .quiz-take {
+    grid-template-columns: 1fr;
+  }
+}
+
 .moodle-course-head {
   background: #0f6cbf;
   color: #fff;

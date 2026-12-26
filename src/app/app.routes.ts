@@ -161,6 +161,12 @@ export const routes: Routes = [
         title: 'Curso',
       },
       {
+        path: 'courses/:id/assessments/:assessmentId',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./admin/course-assessment-page').then((m) => m.CourseAssessmentPage),
+        title: 'Evaluación',
+      },
+      {
         path: 'treasury',
         canActivate: [roleGuard(['Coordinador', 'Rector', 'Tesorero'])],
         loadComponent: () => import('./admin/treasury-page').then((m) => m.TreasuryPage),
@@ -228,6 +234,11 @@ export const routes: Routes = [
         path: 'courses/:id',
         loadComponent: () => import('./admin/course-page').then((m) => m.CoursePage),
         title: 'Curso',
+      },
+      {
+        path: 'courses/:id/assessments/:assessmentId',
+        loadComponent: () => import('./admin/course-assessment-page').then((m) => m.CourseAssessmentPage),
+        title: 'Evaluación',
       },
       {
         path: 'schedule',

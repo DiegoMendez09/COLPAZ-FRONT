@@ -11,8 +11,9 @@ import { CourseListItem } from '../core/models';
   imports: [RouterLink],
   template: `
     <header class="moodle-hero">
+      <p class="eyebrow">Área personal</p>
       <h1>Hola, {{ auth.currentUser()?.displayName }}</h1>
-      <p>{{ auth.currentUser()?.campusName || 'Sede asignada' }}</p>
+      <p>{{ auth.currentUser()?.campusName || 'Sede asignada' }} · {{ activeCourses().length }} cursos activos</p>
     </header>
     <section class="moodle-cards">
       @for (course of activeCourses(); track course.id) {

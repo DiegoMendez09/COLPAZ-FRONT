@@ -10,7 +10,9 @@ import { CourseListItem } from '../core/models';
   imports: [RouterLink],
   template: `
     <header class="moodle-hero">
+      <p class="eyebrow">Campus virtual</p>
       <h1>Mis cursos</h1>
+      <p>Entre a un curso para ver material, anuncios, foros, evaluaciones y quices.</p>
     </header>
     <section class="moodle-cards">
       @for (course of activeCourses(); track course.id) {

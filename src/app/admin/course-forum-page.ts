@@ -40,23 +40,23 @@ import { AppModal } from '../shared/app-modal';
               </button>
             }
           </div>
-          <div class="campus-announcement-list">
+          <div class="course-activity-list">
             @for (forum of item.forums; track forum.id) {
-              <article class="campus-announcement">
-                <div class="campus-announcement-icon">
+              <article class="course-activity">
+                <div class="course-activity-icon">
                   <i class="fa-solid fa-comments" aria-hidden="true"></i>
                 </div>
                 <div>
                   <p class="campus-announcement-date">{{ forum.postCount }} conversaciones</p>
                   <h3>{{ forum.title }}</h3>
                   <p>{{ forum.description }}</p>
-                  <div class="toolbar-actions">
-                    <a class="btn" [routerLink]="forumLink(forum.id)">Entrar al foro</a>
-                    @if (canWrite(item)) {
-                      <button type="button" class="btn-secondary" (click)="editForum(forum)">Editar</button>
-                      <button type="button" class="btn-secondary" (click)="deleteForum(forum)">Eliminar</button>
-                    }
-                  </div>
+                </div>
+                <div class="toolbar-actions">
+                  <a class="btn" [routerLink]="forumLink(forum.id)">Entrar al foro</a>
+                  @if (canWrite(item)) {
+                    <button type="button" class="btn-secondary" (click)="editForum(forum)">Editar</button>
+                    <button type="button" class="btn-secondary" (click)="deleteForum(forum)">Eliminar</button>
+                  }
                 </div>
               </article>
             } @empty {

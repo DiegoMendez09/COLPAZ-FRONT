@@ -210,23 +210,23 @@ import { AppModal } from '../shared/app-modal';
                   </button>
                 }
               </div>
-              <div class="campus-announcement-list">
+              <div class="course-activity-list">
                 @for (activity of unitActivities(item, section); track activity.id) {
-                  <article class="campus-announcement">
-                    <div class="campus-announcement-icon">
+                  <article class="course-activity">
+                    <div class="course-activity-icon">
                       <i class="fa-solid fa-clipboard-list" aria-hidden="true"></i>
                     </div>
                     <div>
                       <p class="campus-announcement-date">Entrega {{ activity.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
                       <h3>{{ activity.title }}</h3>
                       <p>{{ activity.description }}</p>
-                      @if (canWrite()) {
-                        <div class="toolbar-actions">
-                          <button type="button" class="btn-secondary" (click)="editActivity(activity)">Editar</button>
-                          <button type="button" class="btn-secondary" (click)="deleteActivity(activity)">Eliminar</button>
-                        </div>
-                      }
                     </div>
+                    @if (canWrite()) {
+                      <div class="toolbar-actions">
+                        <button type="button" class="btn-secondary" (click)="editActivity(activity)">Editar</button>
+                        <button type="button" class="btn-secondary" (click)="deleteActivity(activity)">Eliminar</button>
+                      </div>
+                    }
                   </article>
                 } @empty {
                   <p>No hay actividades en esta unidad.</p>
@@ -235,36 +235,36 @@ import { AppModal } from '../shared/app-modal';
 
               <div class="admin-toolbar course-unit-block">
                 <div>
-                  <h3>Evaluaciones y talleres</h3>
+                  <h3>Evaluaciones y quices</h3>
                 </div>
                 @if (canWrite()) {
                   <button type="button" class="btn-add" (click)="startAssessment(section)">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    Publicar evaluación o taller
+                    Publicar evaluación o quiz
                   </button>
                 }
               </div>
-              <div class="campus-announcement-list">
+              <div class="course-activity-list">
                 @for (assessment of unitAssessments(item, section); track assessment.id) {
-                  <article class="campus-announcement">
-                    <div class="campus-announcement-icon">
-                      <i [class]="assessment.kind === 'Taller' ? 'fa-solid fa-file-pen' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
+                  <article class="course-activity">
+                    <div class="course-activity-icon">
+                      <i [class]="assessment.kind === 'Quiz' || assessment.kind === 'Taller' ? 'fa-solid fa-stopwatch' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
                     </div>
                     <div>
-                      <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · {{ assessment.timeLimitMinutes || 30 }} min · {{ assessment.maxAttempts || 1 }} intento(s)</p>
+                      <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · {{ assessment.timeLimitMinutes || 30 }} min · {{ assessment.maxAttempts || 1 }} {{ (assessment.maxAttempts || 1) === 1 ? 'intento' : 'intentos' }}</p>
                       <h3>{{ assessment.title }}</h3>
                       <p>{{ assessment.description }}</p>
-                      <div class="toolbar-actions">
-                        <a class="btn" [routerLink]="assessmentLink(assessment.id)">Abrir evaluación</a>
-                        @if (canWrite()) {
-                          <button type="button" class="btn-secondary" (click)="editAssessment(assessment)">Editar</button>
-                          <button type="button" class="btn-secondary" (click)="deleteAssessment(assessment)">Eliminar</button>
-                        }
-                      </div>
+                    </div>
+                    <div class="toolbar-actions">
+                      <a class="btn" [routerLink]="assessmentLink(assessment.id)">Abrir</a>
+                      @if (canWrite()) {
+                        <button type="button" class="btn-secondary" (click)="editAssessment(assessment)">Editar</button>
+                        <button type="button" class="btn-secondary" (click)="deleteAssessment(assessment)">Eliminar</button>
+                      }
                     </div>
                   </article>
                 } @empty {
-                  <p>No hay evaluaciones ni talleres en esta unidad.</p>
+                  <p>No hay evaluaciones ni quices en esta unidad.</p>
                 }
               </div>
                 </article>
@@ -353,12 +353,12 @@ import { AppModal } from '../shared/app-modal';
         </form>
       </app-modal>
 
-      <app-modal [open]="assessmentOpen()" [title]="editingAssessmentId() ? 'Editar evaluación o taller' : 'Publicar evaluación o taller'" (closed)="assessmentOpen.set(false)">
+      <app-modal [open]="assessmentOpen()" [title]="editingAssessmentId() ? 'Editar evaluación o quiz' : 'Publicar evaluación o quiz'" (closed)="assessmentOpen.set(false)">
         <form class="form-grid" [formGroup]="assessmentForm" (ngSubmit)="saveAssessment()">
           <label>Tipo
             <select formControlName="kind">
               <option value="Evaluacion">Evaluación</option>
-              <option value="Taller">Taller</option>
+              <option value="Quiz">Quiz</option>
             </select>
           </label>
           <label>Título <input formControlName="title" /></label>
@@ -567,11 +567,11 @@ export class CoursePage {
       this.assessmentOpen.set(false);
       await this.refreshCourse();
       await this.queryClient.invalidateQueries({ queryKey: ['academic-calendar'] });
-      await this.alerts.success('La evaluación o el taller quedó guardado.');
+      await this.alerts.success('La evaluación o el quiz quedó guardado.');
     },
     onError: async (error: unknown) => {
       const message = (error as { error?: { message?: string } })?.error?.message;
-      await this.alerts.error(message || 'No fue posible guardar la evaluación o el taller.');
+      await this.alerts.error(message || 'No fue posible guardar la evaluación o el quiz.');
     },
   }));
 
@@ -681,7 +681,7 @@ export class CoursePage {
   }
 
   assessmentLabel(kind: string): string {
-    return kind === 'Taller' ? 'Taller' : 'Evaluación';
+    return kind === 'Quiz' || kind === 'Taller' ? 'Quiz' : 'Evaluación';
   }
 
   videoEmbed(resource: CourseResourceItem): SafeResourceUrl | null {
@@ -707,7 +707,7 @@ export class CoursePage {
   }
 
   async deleteSection(section: CourseSectionItem): Promise<void> {
-    const confirmed = await this.alerts.confirmDelete('La unidad se eliminará. Sus materiales, actividades, evaluaciones y talleres pasan a otra unidad del mismo periodo.');
+    const confirmed = await this.alerts.confirmDelete('La unidad se eliminará. Sus materiales, actividades, evaluaciones y quices pasan a otra unidad del mismo periodo.');
     if (!confirmed) {
       return;
     }
@@ -816,7 +816,7 @@ export class CoursePage {
   editAssessment(assessment: CourseAssessmentItem): void {
     this.editingAssessmentId.set(assessment.id);
     this.assessmentForm.setValue({
-      kind: assessment.kind,
+      kind: assessment.kind === 'Taller' ? 'Quiz' : assessment.kind,
       academicPeriodId: assessment.academicPeriodId,
       sectionId: assessment.sectionId ?? '',
       title: assessment.title,
@@ -831,14 +831,14 @@ export class CoursePage {
   }
 
   async deleteAssessment(assessment: CourseAssessmentItem): Promise<void> {
-    const confirmed = await this.alerts.confirmDelete('La evaluación o el taller se eliminará.');
+    const confirmed = await this.alerts.confirmDelete('La evaluación o el quiz se eliminará.');
     if (!confirmed) {
       return;
     }
     await lastValueFrom(this.http.delete(`/api/admin/academic/courses/${this.courseId}/assessments/${assessment.id}`));
     await this.refreshCourse();
     await this.queryClient.invalidateQueries({ queryKey: ['academic-calendar'] });
-    await this.alerts.success('La evaluación o el taller quedó eliminado.');
+    await this.alerts.success('La evaluación o el quiz quedó eliminado.');
   }
 
   addAnnouncement(): void {

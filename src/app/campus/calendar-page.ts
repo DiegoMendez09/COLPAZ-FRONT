@@ -10,7 +10,8 @@ import { InteractiveCalendar } from '../shared/interactive-calendar';
   selector: 'app-calendar-page',
   imports: [InteractiveCalendar],
   template: `
-    <header class="admin-page-head">
+    <header class="moodle-hero">
+      <p class="eyebrow">Campus virtual</p>
       <h1>{{ title() }}</h1>
       <p>{{ intro() }}</p>
     </header>

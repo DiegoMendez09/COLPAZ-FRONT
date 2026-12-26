@@ -13,22 +13,23 @@ import {
   CourseQuestionItem,
 } from '../core/models';
 import { AppModal } from '../shared/app-modal';
+import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/data-table';
 
 @Component({
   selector: 'app-course-assessment-page',
-  imports: [DatePipe, RouterLink, ReactiveFormsModule, AppModal],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule, AppModal, DataTable],
   template: `
     @if (detailQuery.isError()) {
       <p class="alert">No tiene permiso para ver esta evaluación o la evaluación no existe.</p>
     } @else if (detailQuery.data(); as detail) {
       <p><a [routerLink]="courseLink()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Atrás</a></p>
       <header class="campus-course-hero">
-        <p class="eyebrow">{{ detail.assessment.kind === 'Taller' ? 'Taller' : 'Evaluación' }}</p>
+        <p class="eyebrow">{{ assessmentLabel(detail.assessment.kind) }}</p>
         <h1>{{ detail.assessment.title }}</h1>
         <p>Cierra: {{ detail.assessment.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
       </header>
 
-      @if (!taking() && !reviewing()) {
+      @if (!taking() && !reviewing() && isStudent()) {
         <section class="quiz-info-card">
           <div>
             <h2>{{ detail.assessment.title }}</h2>
@@ -136,27 +137,53 @@ import { AppModal } from '../shared/app-modal';
         </section>
 
         <section class="campus-course-section">
-          <h2>Intentos</h2>
-          @for (attempt of detail.attempts; track attempt.id) {
-            <article class="quiz-attempt-card">
-              <p><strong>{{ attempt.studentName }}</strong> · {{ attempt.submittedAtUtc ? 'Enviado' : 'En curso' }} · {{ attempt.score ?? 'Sin nota' }}</p>
-              @if (attempt.submittedAtUtc) {
-                <form class="form-grid" (ngSubmit)="gradeAttempt(attempt)">
-                  @for (question of detail.questions; track question.id) {
-                    <label>
-                      {{ question.prompt }}
-                      <span class="muted">{{ answerText(attempt, question) }}</span>
-                      <input type="number" min="0" [max]="question.points" step="0.1" [value]="gradeValue(attempt, question.id)" (input)="setGrade(attempt.id, question.id, $event)" />
-                    </label>
-                  }
-                  <button type="submit">Guardar calificación</button>
-                </form>
-              }
-            </article>
-          } @empty {
-            <p>Todavía no hay intentos.</p>
-          }
+          <div class="admin-toolbar">
+            <div>
+              <h2>Calificación</h2>
+              <p class="muted">Revise cada intento y abra el detalle para ver las respuestas del estudiante.</p>
+            </div>
+          </div>
+          <app-data-table
+            caption="Intentos de los estudiantes"
+            [columns]="attemptColumns"
+            [rows]="attemptRows()"
+            emptyText="Todavía no hay intentos."
+            (actionClick)="openAttemptDetail($event)"
+          />
         </section>
+
+        @if (selectedAttempt(); as attempt) {
+          <section class="campus-course-section quiz-grade-detail">
+            <div class="admin-toolbar">
+              <div>
+                <h2>Respuestas de {{ attempt.studentName }}</h2>
+                <p class="muted">{{ attempt.submittedAtUtc ? 'Enviado' : 'En curso' }} · Nota {{ attempt.score ?? 'pendiente' }}</p>
+              </div>
+              <button type="button" class="btn-secondary" (click)="selectedAttemptId.set(null)">Cerrar detalle</button>
+            </div>
+            @if (attempt.submittedAtUtc) {
+              <form class="quiz-answer-list" (submit)="$event.preventDefault(); gradeAttempt(attempt)">
+                @for (question of detail.questions; track question.id; let index = $index) {
+                  <article class="quiz-answer-card">
+                    <p class="campus-announcement-date">Pregunta {{ index + 1 }} · {{ questionLabel(question.kind) }} · {{ question.points }} puntos</p>
+                    <h3>{{ question.prompt }}</h3>
+                    <p><strong>Respuesta:</strong> {{ answerText(attempt, question) }}</p>
+                    @if (question.kind === 'MultipleChoice') {
+                      <p class="muted">Correcta: {{ correctOptionText(question) }}</p>
+                    }
+                    <label>
+                      Puntos otorgados
+                      <input type="number" min="0" [max]="question.points" step="0.1" [value]="gradeValue(attempt, question.id)" (input)="setGrade(attempt.id, question.id, $event)" (change)="setGrade(attempt.id, question.id, $event)" />
+                    </label>
+                  </article>
+                }
+                <button type="submit">Guardar calificación</button>
+              </form>
+            } @else {
+              <p>El estudiante todavía está presentando esta evaluación o quiz.</p>
+            }
+          </section>
+        }
       }
 
       @if (taking() && currentQuestion(); as question) {
@@ -249,6 +276,14 @@ import { AppModal } from '../shared/app-modal';
                     <input type="radio" name="correctOption" [checked]="option.controls.isCorrect.value" (change)="markCorrect(index)" />
                     Correcta
                   </label>
+                  <button
+                    type="button"
+                    class="btn-secondary quiz-option-remove"
+                    (click)="removeOption(index)"
+                    [disabled]="optionControls().length <= 2"
+                  >
+                    Quitar
+                  </button>
                 </div>
               }
               <button type="button" class="btn-secondary" (click)="addOption()">Agregar opción</button>
@@ -288,6 +323,43 @@ export class CourseAssessmentPage implements OnDestroy {
   readonly questionIndex = signal(0);
   readonly answers = signal<Record<string, { selectedOptionId: string | null; textAnswer: string; fileUrl: string; fileName: string }>>({});
   readonly grades = signal<Record<string, Record<string, number>>>({});
+  readonly selectedAttemptId = signal<string | null>(null);
+  readonly attemptColumns: TableColumn[] = [
+    { key: 'student', header: 'Estudiante' },
+    { key: 'attempt', header: 'Intento' },
+    { key: 'status', header: 'Estado', kind: 'status' },
+    { key: 'score', header: 'Nota' },
+    { key: 'submitted', header: 'Entrega' },
+  ];
+  readonly attemptRows = computed<TableRow[]>(() => {
+    const attempts = [...(this.detailQuery.data()?.attempts ?? [])].sort((left, right) => left.startedAtUtc.localeCompare(right.startedAtUtc));
+    const counts = new Map<string, number>();
+    const numbers = new Map<string, number>();
+    for (const attempt of attempts) {
+      const next = (counts.get(attempt.studentUserId) ?? 0) + 1;
+      counts.set(attempt.studentUserId, next);
+      numbers.set(attempt.id, next);
+    }
+    return [...attempts].reverse().map((attempt) => {
+      const next = numbers.get(attempt.id) ?? 1;
+      const submitted = !!attempt.submittedAtUtc;
+      return {
+        id: attempt.id,
+        cells: {
+          student: attempt.studentName,
+          attempt: String(next),
+          status: submitted ? 'Enviado' : 'En curso',
+          score: attempt.score === null || attempt.score === undefined ? 'Sin nota' : String(attempt.score),
+          submitted: attempt.submittedAtUtc ? new Date(attempt.submittedAtUtc).toLocaleString('es-CO') : '—',
+        },
+        statuses: {
+          status: { label: submitted ? 'Enviado' : 'En curso', tone: submitted ? 'ok' : 'warn' },
+        },
+        actions: [{ id: 'detail', label: 'Ver respuestas', icon: 'fa-solid fa-eye', tone: 'edit' }],
+      };
+    });
+  });
+  readonly selectedAttempt = computed(() => this.detailQuery.data()?.attempts.find((attempt) => attempt.id === this.selectedAttemptId()) ?? null);
   readonly questionForm = new FormGroup({
     prompt: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     kind: new FormControl('MultipleChoice', { nonNullable: true, validators: [Validators.required] }),
@@ -390,6 +462,10 @@ export class CourseAssessmentPage implements OnDestroy {
     return [base, this.courseId()];
   }
 
+  assessmentLabel(kind: string): string {
+    return kind === 'Quiz' || kind === 'Taller' ? 'Quiz' : 'Evaluación';
+  }
+
   questionLabel(kind: string): string {
     if (kind === 'FileUpload') {
       return 'Subir archivo';
@@ -441,6 +517,25 @@ export class CourseAssessmentPage implements OnDestroy {
 
   addOption(): void {
     this.questionForm.controls.options.push(this.createOption(false));
+  }
+
+  removeOption(index: number): void {
+    if (this.questionForm.controls.options.length <= 2) {
+      return;
+    }
+    const wasCorrect = this.questionForm.controls.options.at(index).controls.isCorrect.value;
+    this.questionForm.controls.options.removeAt(index);
+    if (wasCorrect) {
+      this.markCorrect(0);
+    }
+  }
+
+  openAttemptDetail(event: TableActionEvent): void {
+    this.selectedAttemptId.set(event.rowId);
+  }
+
+  correctOptionText(question: CourseQuestionItem): string {
+    return question.options.find((option) => option.isCorrect)?.text ?? 'Sin definir';
   }
 
   markCorrect(index: number): void {

@@ -1591,20 +1591,30 @@ th {
 
 .moodle-hero,
 .campus-course-hero {
-  background: #0f6cbf;
-  color: #fff;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-left: 6px solid #0f6cbf;
   border-radius: 12px;
   padding: 1rem 1.15rem;
   margin-bottom: 0.9rem;
 }
 
 .moodle-hero h1,
-.campus-course-hero h1,
+.campus-course-hero h1 {
+  color: var(--navy);
+  margin: 0 0 0.25rem;
+}
+
 .moodle-hero p,
 .campus-course-hero p,
-.campus-course-hero .eyebrow,
 .moodle-hero a {
-  color: #fff;
+  color: var(--ink);
+}
+
+.campus-course-hero .eyebrow,
+.moodle-hero .eyebrow {
+  color: #0f6cbf;
 }
 
 .moodle-quick {
@@ -1951,7 +1961,7 @@ th {
 
 .quiz-option-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 0.7rem;
   align-items: end;
   padding: 0.7rem 0.8rem;
@@ -2030,8 +2040,12 @@ th {
 
 .quiz-take {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: 1rem;
+}
+
+.quiz-status {
+  grid-column: 1 / -1;
 }
 
 .quiz-nav-grid {
@@ -2102,6 +2116,69 @@ th {
   padding: 1rem;
 }
 
+.course-activity-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.course-activity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  align-items: start;
+  padding: 0.75rem 0.2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.course-activity-icon {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e8f2fb;
+  color: #0f6cbf;
+}
+
+.course-activity h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.02rem;
+}
+
+.course-activity p {
+  margin: 0;
+}
+
+.quiz-answer-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.quiz-answer-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 0.95rem;
+  background: #f8fbfe;
+}
+
+.quiz-answer-card h3 {
+  margin: 0 0 0.4rem;
+}
+
+.quiz-option-remove {
+  align-self: end;
+}
+
+@media (max-width: 700px) {
+  .course-activity {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .course-activity .toolbar-actions {
+    grid-column: 1 / -1;
+  }
+}
+
 .moodle-course-head h2,
 .moodle-course p,
 .moodle-course .btn {
@@ -2121,6 +2198,8 @@ body.high-contrast .moodle-course-head,
 body.high-contrast .campus-course-section,
 body.high-contrast .campus-resource-card,
 body.high-contrast .campus-announcement,
+body.high-contrast .course-activity,
+body.high-contrast .quiz-answer-card,
 body.high-contrast .course-topic {
   background: #111;
   color: #fff;

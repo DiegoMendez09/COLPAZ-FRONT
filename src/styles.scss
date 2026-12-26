@@ -1591,12 +1591,11 @@ th {
 
 .moodle-hero,
 .campus-course-hero {
-  background: linear-gradient(135deg, #0f6cbf, #0b4f8a);
+  background: #0f6cbf;
   color: #fff;
-  border-radius: 16px;
-  padding: 1.4rem 1.5rem;
-  margin-bottom: 1.2rem;
-  box-shadow: var(--shadow);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.9rem;
 }
 
 .moodle-hero h1,
@@ -1636,28 +1635,32 @@ th {
 
 .moodle-course {
   background: #fff;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: var(--shadow);
   display: grid;
-  gap: 0.7rem;
-  padding-bottom: 1.1rem;
+  gap: 0.55rem;
+  padding-bottom: 0.9rem;
+}
+
+.campus-archive-title {
+  margin: 1.2rem 0 0.6rem;
+  font-size: 1.15rem;
 }
 
 .campus-course-section {
   background: #fff;
-  border-radius: 16px;
-  padding: 1.1rem 1.2rem 1.3rem;
-  margin-bottom: 1.2rem;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem 1rem;
+  margin-bottom: 0.8rem;
 }
 
 .course-topic {
-  border: 1px solid #d7e6f5;
-  border-radius: 14px;
-  padding: 1rem;
-  margin-top: 1rem;
-  background: #f8fbff;
+  border-top: 1px solid var(--line);
+  padding: 0.9rem 0 0.2rem;
+  margin-top: 0.8rem;
+  background: transparent;
   min-width: 0;
 }
 
@@ -1700,11 +1703,10 @@ th {
 .campus-announcement {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
-  border: 1px solid #d7e6f5;
-  border-radius: 14px;
-  background: #f7fbff;
+  gap: 0.7rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
 }
 
 .campus-resource-card i,
@@ -1739,9 +1741,31 @@ th {
 
 .course-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 1.2rem;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 1rem;
   align-items: start;
+}
+
+.course-period-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+}
+
+.course-period-tabs button {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+
+.course-period-tabs button.active {
+  background: #0f6cbf;
+  border-color: #0f6cbf;
+  color: #fff;
 }
 
 .course-tabs,
@@ -1754,7 +1778,6 @@ th {
 
 .course-tabs button,
 .course-unit-chip,
-.course-sidebar button,
 .quiz-nav-grid button,
 .quiz-grade-toggle {
   border: 1px solid #c5d7ea;
@@ -1767,7 +1790,6 @@ th {
 
 .course-tabs button:hover,
 .course-unit-chip:hover,
-.course-sidebar button:hover,
 .quiz-nav-grid button:hover,
 .quiz-grade-toggle:hover {
   background: #e8f2fb;
@@ -1812,7 +1834,48 @@ th {
 
 .course-sidebar {
   display: grid;
-  gap: 1rem;
+  gap: 0.7rem;
+  position: sticky;
+  top: 0.8rem;
+}
+
+.course-side-nav {
+  display: grid;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.course-side-label {
+  margin: 0;
+  padding: 0.65rem 0.85rem 0.2rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.course-side-nav button,
+.course-side-nav a {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+}
+
+.course-side-nav button:hover,
+.course-side-nav a:hover,
+.course-side-nav button.active {
+  background: #e8f2fb;
+  color: #0f6cbf;
 }
 
 .course-sidebar section,
@@ -1834,23 +1897,6 @@ th {
   gap: 0.45rem;
 }
 
-.course-sidebar button,
-.course-sidebar a {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 12px;
-  text-align: left;
-}
-
-.course-sidebar a {
-  border: 1px solid #c5d7ea;
-  background: #fff;
-  color: #0b2a5b;
-  padding: 0.45rem 0.9rem;
-  text-decoration: none;
-}
-
 .gradebook-wrap {
   overflow-x: auto;
 }
@@ -1867,11 +1913,23 @@ th {
   text-align: left;
 }
 
+.gradebook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+}
+
 .compucol-help {
-  background: #f4f8fc;
-  border-radius: 12px;
-  padding: 0.9rem 1rem;
-  margin-bottom: 1rem;
+  background: #f7f8fa;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.8rem;
+}
+
+.compucol-help summary {
+  cursor: pointer;
+  font-weight: 700;
 }
 
 .compucol-help ol {
@@ -1959,6 +2017,30 @@ th {
   .course-workspace,
   .quiz-take {
     grid-template-columns: 1fr;
+  }
+
+  .course-sidebar {
+    order: -1;
+    position: static;
+  }
+
+  .course-side-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.45rem;
+  }
+
+  .course-side-label {
+    width: 100%;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .course-side-nav button,
+  .course-side-nav a {
+    width: auto;
+    border-radius: 8px;
+    padding: 0.4rem 0.65rem;
   }
 }
 

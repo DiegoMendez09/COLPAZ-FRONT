@@ -33,14 +33,12 @@ import { AppModal } from '../shared/app-modal';
       </nav>
 
       <header class="campus-course-hero">
-        <p class="eyebrow">Curso {{ item.schoolYear }}</p>
+        <p class="eyebrow">{{ item.schoolYear }} · {{ item.groupName }}</p>
         <h1>{{ item.title }}</h1>
-        <p>{{ item.groupName }} · {{ item.teacherName }}</p>
-        <p>{{ item.summary }}</p>
+        <p>{{ item.teacherName }}</p>
         @if (item.isArchived) {
-          <p>Este curso quedó archivado porque el año lectivo {{ item.schoolYear }} ya terminó. Solo se puede consultar.</p>
+          <p>Este curso ya terminó. Solo se puede consultar.</p>
         }
-        <p><a [routerLink]="gradebookLink()">Ver planilla de notas</a></p>
       </header>
 
       <div class="course-workspace">
@@ -49,7 +47,6 @@ import { AppModal } from '../shared/app-modal';
             <div class="admin-toolbar">
               <div>
                 <h2>Material</h2>
-                <p class="muted">Material general de la materia: videos, archivos, enlaces y páginas.</p>
               </div>
               @if (canWrite() && materialSection(item); as section) {
                 <button type="button" class="btn-add" (click)="startResource(section)">
@@ -98,7 +95,6 @@ import { AppModal } from '../shared/app-modal';
             <div class="admin-toolbar">
               <div>
                 <h2>Anuncios</h2>
-                <p class="muted">Los anuncios son generales del curso y no dependen del periodo.</p>
               </div>
               @if (canWrite()) {
                 <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
@@ -125,22 +121,28 @@ import { AppModal } from '../shared/app-modal';
             </div>
           </section>
 
-          <section class="campus-course-section" id="forum">
-            <div class="admin-toolbar">
-              <div>
-                <h2>Foro</h2>
-                <p class="muted">El foro está en otra página. Dentro puede haber varios foros de la materia.</p>
-              </div>
-              <a class="btn" [routerLink]="forumLink()">Entrar al foro</a>
+          @if (visiblePeriods(item).length > 0) {
+            <div class="course-period-tabs" role="tablist" aria-label="Periodos del curso">
+              @for (period of visiblePeriods(item); track period.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  [class.active]="activePeriod(item)?.id === period.id"
+                  [attr.aria-selected]="activePeriod(item)?.id === period.id"
+                  (click)="selectPeriod(period.id)"
+                >
+                  {{ period.name }}
+                </button>
+              }
             </div>
-          </section>
+          }
 
-          @for (period of visiblePeriods(item); track period.id) {
+          @if (activePeriod(item); as period) {
             <section class="campus-course-section course-period" [id]="'period-' + period.id">
               <div class="admin-toolbar">
                 <div>
-                  <h2>{{ period.name }} {{ period.schoolYear }}</h2>
-                  <p class="muted">Del {{ period.startsOn }} al {{ period.endsOn }}</p>
+                  <h2>{{ period.name }}</h2>
+                  <p class="muted">{{ period.startsOn }} al {{ period.endsOn }}</p>
                 </div>
                 @if (canWrite()) {
                   <button type="button" class="btn-add" (click)="startUnit(period.id)">
@@ -234,7 +236,6 @@ import { AppModal } from '../shared/app-modal';
               <div class="admin-toolbar course-unit-block">
                 <div>
                   <h3>Evaluaciones y talleres</h3>
-                  <p class="muted">Cada evaluación se programa con preguntas de opción múltiple, archivo o respuesta libre.</p>
                 </div>
                 @if (canWrite()) {
                   <button type="button" class="btn-add" (click)="startAssessment(section)">
@@ -271,7 +272,7 @@ import { AppModal } from '../shared/app-modal';
                 <p>Este periodo todavía no tiene unidades.</p>
               }
             </section>
-          } @empty {
+          } @else {
             <section class="campus-course-section">
               <p>No hay periodos creados para el año {{ item.schoolYear }}.</p>
             </section>
@@ -279,23 +280,24 @@ import { AppModal } from '../shared/app-modal';
         </div>
 
         <aside class="course-sidebar">
-          <section>
-            <h2>Otros accesos</h2>
-            <button type="button" (click)="scrollTo('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
-            <button type="button" (click)="scrollTo('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
-            <a [routerLink]="forumLink()"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</a>
-            <a [routerLink]="gradebookLink()"><i class="fa-solid fa-table" aria-hidden="true"></i> Notas</a>
+          <nav class="course-side-nav" aria-label="Accesos del curso">
+            <p class="course-side-label">En este curso</p>
+            <button type="button" (click)="scrollTo('material')">Material</button>
+            <button type="button" (click)="scrollTo('announcements')">Anuncios</button>
+            <a [routerLink]="forumLink()">Foro</a>
+            <a [routerLink]="gradebookLink()">Notas</a>
+            <p class="course-side-label">Periodos</p>
             @for (period of visiblePeriods(item); track period.id) {
-              <button type="button" (click)="scrollTo('period-' + period.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ period.name }} {{ period.schoolYear }}</button>
+              <button
+                type="button"
+                [class.active]="activePeriod(item)?.id === period.id"
+                (click)="openPeriod(period.id)"
+              >
+                {{ period.name }}
+              </button>
             }
-          </section>
-          <section>
-            <h2>Tu profesor</h2>
-            <p class="course-teacher">
-              <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i>
-              {{ item.teacherName }}
-            </p>
-          </section>
+          </nav>
+          <p class="course-teacher">Profesor: {{ item.teacherName }}</p>
         </aside>
       </div>
 
@@ -405,6 +407,7 @@ export class CoursePage {
   readonly editingResourceId = signal<string | null>(null);
   readonly editingAssessmentId = signal<string | null>(null);
   readonly creatingPeriodId = signal<string | null>(null);
+  readonly selectedPeriodId = signal('');
   readonly announcementForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -598,6 +601,24 @@ export class CoursePage {
 
   visiblePeriods(item: CourseDetail) {
     return item.periods.filter((period) => period.schoolYear === item.schoolYear).sort((left, right) => left.order - right.order);
+  }
+
+  activePeriod(item: CourseDetail) {
+    const periods = this.visiblePeriods(item);
+    const selected = this.selectedPeriodId();
+    return periods.find((period) => period.id === selected)
+      ?? periods.find((period) => period.isCurrent)
+      ?? periods[0]
+      ?? null;
+  }
+
+  selectPeriod(periodId: string): void {
+    this.selectedPeriodId.set(periodId);
+  }
+
+  openPeriod(periodId: string): void {
+    this.selectPeriod(periodId);
+    this.scrollTo('period-' + periodId);
   }
 
   materialSection(item: CourseDetail): CourseSectionItem | undefined {

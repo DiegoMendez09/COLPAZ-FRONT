@@ -21,9 +21,9 @@ import { AppModal } from '../shared/app-modal';
     } @else if (courseQuery.data(); as item) {
       <p><a [routerLink]="courseLink()"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Volver al curso</a></p>
       <header class="campus-course-hero">
-        <p class="eyebrow">Foro · {{ item.schoolYear }}</p>
-        <h1>{{ selectedForum()?.title || 'Foros de ' + item.title }}</h1>
-        <p>{{ selectedForum()?.description || 'Entre a un foro. Dentro puede haber varios subforos de la materia.' }}</p>
+        <p class="eyebrow">{{ item.schoolYear }}</p>
+        <h1>{{ selectedForum()?.title || 'Foros' }}</h1>
+        <p>{{ item.title }}</p>
       </header>
 
       @if (!forumId()) {

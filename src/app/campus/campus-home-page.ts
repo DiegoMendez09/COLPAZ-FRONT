@@ -11,17 +11,9 @@ import { CourseListItem } from '../core/models';
   imports: [RouterLink],
   template: `
     <header class="moodle-hero">
-      <p class="eyebrow">Área personal</p>
       <h1>Hola, {{ auth.currentUser()?.displayName }}</h1>
-      <p>
-        {{ auth.currentUser()?.role }} · {{ auth.currentUser()?.campusName || 'Sede asignada' }}.
-        Aquí encuentra sus cursos del año lectivo actual.
-      </p>
+      <p>{{ auth.currentUser()?.campusName || 'Sede asignada' }}</p>
     </header>
-    <section class="moodle-quick">
-      <a routerLink="/campus/courses"><i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos</a>
-      <a routerLink="/campus/calendar"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Calendario</a>
-    </section>
     <section class="moodle-cards">
       @for (course of activeCourses(); track course.id) {
         <article class="moodle-course">
@@ -38,8 +30,8 @@ import { CourseListItem } from '../core/models';
       }
     </section>
     @if (archivedCourses().length > 0) {
-      <section class="moodle-cards" style="margin-top: 1.2rem;">
-        <h2>Cursos archivados</h2>
+      <h2 class="campus-archive-title">Cursos archivados</h2>
+      <section class="moodle-cards">
         @for (course of archivedCourses(); track course.id) {
           <article class="moodle-course">
             <div class="moodle-course-head">

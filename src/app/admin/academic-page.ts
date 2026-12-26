@@ -11,7 +11,6 @@ import { CourseListItem } from '../core/models';
   template: `
     <header class="moodle-hero">
       <h1>Mis cursos</h1>
-      <p>Cada curso pertenece a un año lectivo. Cuando el año termina, el curso queda archivado y se consulta aparte.</p>
     </header>
     <section class="moodle-cards">
       @for (course of activeCourses(); track course.id) {
@@ -29,10 +28,7 @@ import { CourseListItem } from '../core/models';
       }
     </section>
     @if (archivedCourses().length > 0) {
-      <header class="moodle-hero" style="margin-top: 1.2rem;">
-        <h2>Cursos archivados</h2>
-        <p>Estos cursos son de años lectivos que ya terminaron. Puede consultarlos, sin modificarlos.</p>
-      </header>
+      <h2 class="campus-archive-title">Cursos archivados</h2>
       <section class="moodle-cards">
         @for (course of archivedCourses(); track course.id) {
           <article class="moodle-course">

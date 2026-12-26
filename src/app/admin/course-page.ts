@@ -42,148 +42,126 @@ import { AppModal } from '../shared/app-modal';
 
       <div class="course-workspace">
         <div class="course-main">
-          <div class="course-tabs" role="tablist" aria-label="Secciones del curso">
-            <button type="button" role="tab" [class.active]="tab() === 'material'" [attr.aria-selected]="tab() === 'material'" (click)="openTab('material')">Material</button>
-            <button type="button" role="tab" [class.active]="tab() === 'announcements'" [attr.aria-selected]="tab() === 'announcements'" (click)="openTab('announcements')">Anuncios</button>
-            <button type="button" role="tab" [class.active]="tab() === 'forum'" [attr.aria-selected]="tab() === 'forum'" (click)="openTab('forum')">Foro</button>
-          </div>
-
-          <section class="course-units" aria-label="Unidades por periodo">
-            <h2>Unidades</h2>
-            <div class="course-unit-list">
-              @for (section of unitSections(item); track section.id) {
-                <button type="button" class="course-unit-chip" [class.active]="tab() === section.id" (click)="openTab(section.id)">
-                  {{ section.title }}
+          <section class="campus-course-section" id="material">
+            <div class="admin-toolbar">
+              <div>
+                <h2>Material</h2>
+                <p class="muted">Material general de la materia: videos, archivos, enlaces y páginas.</p>
+              </div>
+              @if (canWrite() && materialSection(item); as section) {
+                <button type="button" class="btn-add" (click)="startResource(section)">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  Agregar recurso
                 </button>
+              }
+            </div>
+            @if (canWrite() && materialSection(item); as section) {
+              <button type="button" class="btn-secondary" (click)="editSection(section)">Editar material</button>
+            }
+            <div class="campus-resource-grid">
+              @for (resource of materialSection(item)?.resources ?? []; track resource.id) {
+                <article class="campus-resource-card">
+                  <i [class]="resourceIcon(resource.kind)" aria-hidden="true"></i>
+                  <div>
+                    <p class="campus-announcement-date">{{ resourceLabel(resource.kind) }}</p>
+                    <h3>{{ resource.title }}</h3>
+                    <p>{{ resource.description }}</p>
+                    @if (resource.kind === 'Page' && resource.body) {
+                      <p>{{ resource.body }}</p>
+                    }
+                    @if (videoEmbed(resource); as embed) {
+                      <iframe class="course-video" [src]="embed" title="{{ resource.title }}" allowfullscreen></iframe>
+                    } @else if (resource.resourceUrl) {
+                      <a [href]="resource.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
+                    }
+                    @if (resource.fileName) {
+                      <p class="muted">Archivo: {{ resource.fileName }}</p>
+                    }
+                    @if (canWrite()) {
+                      <div class="toolbar-actions">
+                        <button type="button" class="btn-secondary" (click)="editResource(resource)">Editar</button>
+                        <button type="button" class="btn-secondary" (click)="deleteResource(resource)">Eliminar</button>
+                      </div>
+                    }
+                  </div>
+                </article>
+              } @empty {
+                <p>Este material todavía no tiene recursos.</p>
               }
             </div>
           </section>
 
-          @if (tab() === 'material') {
-            <section class="campus-course-section">
-              <div class="admin-toolbar">
-                <div>
-                  <h2>Material</h2>
-                  <p class="muted">Material general de la materia: videos, archivos, enlaces y páginas.</p>
-                </div>
-                @if (canWrite() && materialSection(item); as section) {
-                  <button type="button" class="btn-add" (click)="startResource(section)">
-                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    Agregar recurso
-                  </button>
-                }
+          <section class="campus-course-section" id="announcements">
+            <div class="admin-toolbar">
+              <div>
+                <h2>Anuncios</h2>
+                <p class="muted">Los anuncios son generales del curso y no dependen del periodo.</p>
               </div>
-              @if (canWrite() && materialSection(item); as section) {
-                <button type="button" class="btn-secondary" (click)="editSection(section)">Editar material</button>
+              @if (canWrite()) {
+                <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
+                  <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                  Publicar anuncio
+                </button>
               }
-              <div class="campus-resource-grid">
-                @for (resource of materialSection(item)?.resources ?? []; track resource.id) {
-                  <article class="campus-resource-card">
-                    <i [class]="resourceIcon(resource.kind)" aria-hidden="true"></i>
-                    <div>
-                      <p class="campus-announcement-date">{{ resourceLabel(resource.kind) }}</p>
-                      <h3>{{ resource.title }}</h3>
-                      <p>{{ resource.description }}</p>
-                      @if (resource.kind === 'Page' && resource.body) {
-                        <p>{{ resource.body }}</p>
-                      }
-                      @if (videoEmbed(resource); as embed) {
-                        <iframe class="course-video" [src]="embed" title="{{ resource.title }}" allowfullscreen></iframe>
-                      } @else if (resource.resourceUrl) {
-                        <a [href]="resource.resourceUrl" target="_blank" rel="noopener">Abrir recurso</a>
-                      }
-                      @if (resource.fileName) {
-                        <p class="muted">Archivo: {{ resource.fileName }}</p>
-                      }
-                      @if (canWrite()) {
-                        <div class="toolbar-actions">
-                          <button type="button" class="btn-secondary" (click)="editResource(resource)">Editar</button>
-                          <button type="button" class="btn-secondary" (click)="deleteResource(resource)">Eliminar</button>
-                        </div>
-                      }
-                    </div>
-                  </article>
-                } @empty {
-                  <p>Este material todavía no tiene recursos.</p>
-                }
-              </div>
-            </section>
-          }
-
-          @if (tab() === 'announcements') {
-            <section class="campus-course-section">
-              <div class="admin-toolbar">
-                <div>
-                  <h2>Anuncios</h2>
-                  <p class="muted">Los anuncios son generales del curso y no dependen del periodo.</p>
-                </div>
-                @if (canWrite()) {
-                  <button type="button" class="btn-add" (click)="announcementOpen.set(true)">
+            </div>
+            <div class="campus-announcement-list">
+              @for (announcement of item.announcements; track announcement.id) {
+                <article class="campus-announcement">
+                  <div class="campus-announcement-icon">
                     <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
-                    Publicar anuncio
-                  </button>
-                }
-              </div>
-              <div class="campus-announcement-list">
-                @for (announcement of item.announcements; track announcement.id) {
-                  <article class="campus-announcement">
-                    <div class="campus-announcement-icon">
-                      <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
-                    </div>
-                    <div>
-                      <p class="campus-announcement-date">{{ announcement.publishedAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                      <h3>{{ announcement.title }}</h3>
-                      <p>{{ announcement.body }}</p>
-                    </div>
-                  </article>
-                } @empty {
-                  <p>No hay anuncios.</p>
-                }
-              </div>
-            </section>
-          }
+                  </div>
+                  <div>
+                    <p class="campus-announcement-date">{{ announcement.publishedAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                    <h3>{{ announcement.title }}</h3>
+                    <p>{{ announcement.body }}</p>
+                  </div>
+                </article>
+              } @empty {
+                <p>No hay anuncios.</p>
+              }
+            </div>
+          </section>
 
-          @if (tab() === 'forum') {
-            <section class="campus-course-section">
-              <div class="admin-toolbar">
-                <div>
-                  <h2>Foro</h2>
-                  <p class="muted">Espacio de conversación de esta materia.</p>
-                </div>
+          <section class="campus-course-section" id="forum">
+            <div class="admin-toolbar">
+              <div>
+                <h2>Foro</h2>
+                <p class="muted">Espacio de conversación de esta materia.</p>
               </div>
-              <form class="form-grid course-forum-form" [formGroup]="forumForm" (ngSubmit)="publishForum()">
-                <label>Título <input formControlName="title" /></label>
-                <label>Mensaje <textarea formControlName="body"></textarea></label>
-                <div class="toolbar-actions">
-                  <button type="submit" [disabled]="forumForm.invalid">Publicar en el foro</button>
-                </div>
-              </form>
-              <div class="course-forum-list">
-                @for (post of rootPosts(item); track post.id) {
-                  <article class="course-forum-post">
-                    <p class="campus-announcement-date">{{ post.authorName }} · {{ post.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                    <h3>{{ post.title }}</h3>
-                    <p>{{ post.body }}</p>
-                    @for (reply of repliesOf(item, post.id); track reply.id) {
-                      <article class="course-forum-reply">
-                        <p class="campus-announcement-date">{{ reply.authorName }} · {{ reply.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                        <p>{{ reply.body }}</p>
-                      </article>
-                    }
-                    <form class="form-grid" [formGroup]="replyForm" (ngSubmit)="publishReply(post)">
-                      <label>Responder <textarea formControlName="body"></textarea></label>
-                      <button type="submit" class="btn-secondary" [disabled]="replyForm.invalid">Responder</button>
-                    </form>
-                  </article>
-                } @empty {
-                  <p>Todavía no hay mensajes en el foro.</p>
-                }
+            </div>
+            <form class="form-grid course-forum-form" [formGroup]="forumForm" (ngSubmit)="publishForum()">
+              <label>Título <input formControlName="title" /></label>
+              <label>Mensaje <textarea formControlName="body"></textarea></label>
+              <div class="toolbar-actions">
+                <button type="submit" [disabled]="forumForm.invalid">Publicar en el foro</button>
               </div>
-            </section>
-          }
+            </form>
+            <div class="course-forum-list">
+              @for (post of rootPosts(item); track post.id) {
+                <article class="course-forum-post">
+                  <p class="campus-announcement-date">{{ post.authorName }} · {{ post.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                  <h3>{{ post.title }}</h3>
+                  <p>{{ post.body }}</p>
+                  @for (reply of repliesOf(item, post.id); track reply.id) {
+                    <article class="course-forum-reply">
+                      <p class="campus-announcement-date">{{ reply.authorName }} · {{ reply.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
+                      <p>{{ reply.body }}</p>
+                    </article>
+                  }
+                  <form class="form-grid" [formGroup]="replyForm" (ngSubmit)="publishReply(post)">
+                    <label>Responder <textarea formControlName="body"></textarea></label>
+                    <button type="submit" class="btn-secondary" [disabled]="replyForm.invalid">Responder</button>
+                  </form>
+                </article>
+              } @empty {
+                <p>Todavía no hay mensajes en el foro.</p>
+              }
+            </div>
+          </section>
 
-          @if (currentUnit(item); as section) {
-            <section class="campus-course-section">
+          <p class="course-year-label">Unidades del año {{ currentSchoolYear(item) }}</p>
+          @for (section of unitSections(item); track section.id) {
+            <section class="campus-course-section" [id]="'unit-' + section.id">
               <div class="admin-toolbar">
                 <div>
                   <h2>{{ section.title }}</h2>
@@ -230,11 +208,9 @@ import { AppModal } from '../shared/app-modal';
                   <p>Esta unidad todavía no tiene videos, archivos ni enlaces.</p>
                 }
               </div>
-            </section>
 
-            <section class="campus-course-section">
-              <div class="admin-toolbar">
-                <h2>Actividades</h2>
+              <div class="admin-toolbar course-unit-block">
+                <h3>Actividades</h3>
                 @if (canWrite()) {
                   <button type="button" class="btn-add" (click)="startActivity(section.academicPeriodId)">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -264,12 +240,10 @@ import { AppModal } from '../shared/app-modal';
                   <p>No hay actividades en esta unidad.</p>
                 }
               </div>
-            </section>
 
-            <section class="campus-course-section">
-              <div class="admin-toolbar">
+              <div class="admin-toolbar course-unit-block">
                 <div>
-                  <h2>Evaluaciones y talleres</h2>
+                  <h3>Evaluaciones y talleres</h3>
                   <p class="muted">Cada evaluación se programa con preguntas de opción múltiple, archivo o respuesta libre.</p>
                 </div>
                 @if (canWrite()) {
@@ -303,17 +277,21 @@ import { AppModal } from '../shared/app-modal';
                 }
               </div>
             </section>
+          } @empty {
+            <section class="campus-course-section">
+              <p>No hay periodos creados para el año {{ currentSchoolYear(item) }}.</p>
+            </section>
           }
         </div>
 
         <aside class="course-sidebar">
           <section>
             <h2>Otros accesos</h2>
-            <button type="button" (click)="openTab('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
-            <button type="button" (click)="openTab('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
-            <button type="button" (click)="openTab('forum')"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</button>
+            <button type="button" (click)="scrollTo('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
+            <button type="button" (click)="scrollTo('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
+            <button type="button" (click)="scrollTo('forum')"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</button>
             @for (section of unitSections(item); track section.id) {
-              <button type="button" (click)="openTab(section.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ section.title }}</button>
+              <button type="button" (click)="scrollTo('unit-' + section.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ section.title }}</button>
             }
           </section>
           <section>
@@ -371,7 +349,7 @@ import { AppModal } from '../shared/app-modal';
           <label>Periodo
             <select formControlName="academicPeriodId">
               <option value="">Seleccione</option>
-              @for (period of item.periods; track period.id) {
+              @for (period of yearPeriods(item); track period.id) {
                 <option [value]="period.id">{{ period.name }} {{ period.schoolYear }}</option>
               }
             </select>
@@ -430,7 +408,6 @@ export class CoursePage {
   private readonly alerts = inject(AlertService);
   private readonly sanitizer = inject(DomSanitizer);
   readonly courseId = this.route.snapshot.paramMap.get('id') ?? '';
-  readonly tab = signal('material');
   readonly announcementOpen = signal(false);
   readonly activityOpen = signal(false);
   readonly sectionOpen = signal(false);
@@ -628,8 +605,32 @@ export class CoursePage {
     return [base, this.courseId, 'assessments', assessmentId];
   }
 
-  openTab(tab: string): void {
-    this.tab.set(tab);
+  scrollTo(sectionId: string): void {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  currentSchoolYear(item: CourseDetail): number {
+    const today = new Date().toISOString().slice(0, 10);
+    const current = item.periods.find((period) => period.isCurrent);
+    if (current) {
+      return current.schoolYear;
+    }
+    const upcoming = [...item.periods]
+      .filter((period) => period.endsOn >= today)
+      .sort((left, right) => left.startsOn.localeCompare(right.startsOn))[0];
+    if (upcoming) {
+      return upcoming.schoolYear;
+    }
+    const calendarYear = new Date().getFullYear();
+    if (item.periods.some((period) => period.schoolYear === calendarYear)) {
+      return calendarYear;
+    }
+    return [...item.periods].map((period) => period.schoolYear).sort((left, right) => right - left)[0] ?? calendarYear;
+  }
+
+  yearPeriods(item: CourseDetail) {
+    const year = this.currentSchoolYear(item);
+    return item.periods.filter((period) => period.schoolYear === year).sort((left, right) => left.order - right.order);
   }
 
   materialSection(item: CourseDetail): CourseSectionItem | undefined {
@@ -637,11 +638,10 @@ export class CoursePage {
   }
 
   unitSections(item: CourseDetail): CourseSectionItem[] {
-    return item.sections.filter((section) => !!section.academicPeriodId).sort((left, right) => left.sortOrder - right.sortOrder);
-  }
-
-  currentUnit(item: CourseDetail): CourseSectionItem | undefined {
-    return this.unitSections(item).find((section) => section.id === this.tab());
+    const yearPeriodIds = new Set(this.yearPeriods(item).map((period) => period.id));
+    return item.sections
+      .filter((section) => !!section.academicPeriodId && yearPeriodIds.has(section.academicPeriodId))
+      .sort((left, right) => left.sortOrder - right.sortOrder);
   }
 
   unitActivities(item: CourseDetail, periodId: string | null): CourseActivityItem[] {

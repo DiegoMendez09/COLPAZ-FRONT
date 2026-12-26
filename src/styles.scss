@@ -1778,7 +1778,16 @@ th {
   border-color: #0f6cbf;
 }
 
-.course-units h2,
+.course-year-label {
+  margin: 0 0 0.8rem;
+  font-weight: 700;
+  color: #0b2a5b;
+}
+
+.course-unit-block {
+  margin-top: 1.1rem;
+}
+
 .course-sidebar h2 {
   margin: 0 0 0.6rem;
   font-size: 1.05rem;

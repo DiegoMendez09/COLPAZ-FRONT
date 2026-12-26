@@ -10,6 +10,7 @@ export interface CurrentUser {
   canReviewRequests: boolean;
   teachingLevel: string | null;
   campusIsPrimary: boolean;
+  canSeeSena: boolean;
 }
 
 export interface NewsListItem {
@@ -104,6 +105,8 @@ export interface CourseListItem {
   campusId: string;
   campusName: string;
   subjectId: string;
+  schoolYear: number;
+  isArchived: boolean;
 }
 
 export interface AcademicPeriodItem {
@@ -157,6 +160,15 @@ export interface CourseSectionItem {
   academicPeriodId: string | null;
 }
 
+export interface CourseForumItem {
+  id: string;
+  title: string;
+  description: string;
+  sortOrder: number;
+  postCount: number;
+  createdAtUtc: string;
+}
+
 export interface CourseForumPostItem {
   id: string;
   authorUserId: string;
@@ -165,6 +177,28 @@ export interface CourseForumPostItem {
   title: string;
   body: string;
   createdAtUtc: string;
+  forumId: string | null;
+}
+
+export interface CourseGradebook {
+  courseId: string;
+  courseTitle: string;
+  groupName: string;
+  teacherName: string;
+  schoolYear: number;
+  academicPeriodId: string;
+  periodName: string;
+  assessments: { id: string; title: string; kind: string; maxScore: number }[];
+  students: {
+    studentUserId: string;
+    studentName: string;
+    scores: (number | null)[];
+    average: number | null;
+    compucolScore: number | null;
+    performance: string;
+  }[];
+  compucolUrl: string;
+  compucolInstitution: string;
 }
 
 export interface CourseQuestionOptionItem {
@@ -243,6 +277,9 @@ export interface CourseDetail {
   sections: CourseSectionItem[];
   assessments: CourseAssessmentItem[];
   forumPosts: CourseForumPostItem[];
+  schoolYear: number;
+  isArchived: boolean;
+  forums: CourseForumItem[];
 }
 
 export interface CalendarEntry {

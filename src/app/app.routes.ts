@@ -167,6 +167,24 @@ export const routes: Routes = [
         title: 'Evaluación',
       },
       {
+        path: 'courses/:id/forum',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./admin/course-forum-page').then((m) => m.CourseForumPage),
+        title: 'Foro',
+      },
+      {
+        path: 'courses/:id/forum/:forumId',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./admin/course-forum-page').then((m) => m.CourseForumPage),
+        title: 'Foro',
+      },
+      {
+        path: 'courses/:id/grades',
+        canActivate: [roleGuard(['Coordinador', 'Rector'])],
+        loadComponent: () => import('./admin/course-gradebook-page').then((m) => m.CourseGradebookPage),
+        title: 'Notas',
+      },
+      {
         path: 'treasury',
         canActivate: [roleGuard(['Coordinador', 'Rector', 'Tesorero'])],
         loadComponent: () => import('./admin/treasury-page').then((m) => m.TreasuryPage),
@@ -241,9 +259,19 @@ export const routes: Routes = [
         title: 'Evaluación',
       },
       {
-        path: 'schedule',
-        loadComponent: () => import('./admin/schedule-page').then((m) => m.SchedulePage),
-        title: 'Horario',
+        path: 'courses/:id/forum',
+        loadComponent: () => import('./admin/course-forum-page').then((m) => m.CourseForumPage),
+        title: 'Foro',
+      },
+      {
+        path: 'courses/:id/forum/:forumId',
+        loadComponent: () => import('./admin/course-forum-page').then((m) => m.CourseForumPage),
+        title: 'Foro',
+      },
+      {
+        path: 'courses/:id/grades',
+        loadComponent: () => import('./admin/course-gradebook-page').then((m) => m.CourseGradebookPage),
+        title: 'Notas',
       },
       {
         path: 'calendar',
@@ -252,7 +280,7 @@ export const routes: Routes = [
       },
       {
         path: 'sena',
-        loadComponent: () => import('./admin/sena-page').then((m) => m.SenaPage),
+        loadComponent: () => import('./campus/campus-sena-page').then((m) => m.CampusSenaPage),
         title: 'Convenio SENA',
       },
     ],

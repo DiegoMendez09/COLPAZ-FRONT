@@ -16,7 +16,7 @@ import { DataTable, TableActionEvent, TableColumn, TableRow } from '../shared/da
   template: `
     <header class="admin-page-head">
       <h1>Convenio SENA</h1>
-      <p>Cada sede que no es de primaria puede tener su propio técnico. La sede principal ofrece instalaciones eléctricas en baja tensión. Otras sedes pueden manejar convenios distintos, como técnico en economía. El docente de secundaria acompaña al instructor SENA. En once hay acompañamiento de tesis y un jurado distinto. Al año siguiente rotan.</p>
+      <p>Administre aquí los técnicos SENA de cada sede. El estudiante y el docente solo ven el convenio si están asignados a un grupo. En décimo el docente del colegio acompaña al instructor SENA. En once hay jurado y acompañamiento de tesis. Al año siguiente las asignaciones rotan.</p>
     </header>
     <section class="admin-board">
       <div class="admin-toolbar">

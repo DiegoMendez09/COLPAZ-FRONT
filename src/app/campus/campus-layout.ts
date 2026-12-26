@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { AlertService } from '../core/alert.service';
@@ -54,13 +54,10 @@ import { A11yMenu } from '../shared/a11y-menu';
           <a routerLink="/campus/courses" routerLinkActive="active" (click)="ui.closeMenus()">
             <i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos
           </a>
-          <a routerLink="/campus/schedule" routerLinkActive="active" (click)="ui.closeMenus()">
-            <i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario
-          </a>
           <a routerLink="/campus/calendar" routerLinkActive="active" (click)="ui.closeMenus()">
             <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Calendario
           </a>
-          @if (canSeeSena()) {
+          @if (auth.currentUser()?.canSeeSena) {
             <a routerLink="/campus/sena" routerLinkActive="active" (click)="ui.closeMenus()">
               <i class="fa-solid fa-bolt" aria-hidden="true"></i> Convenio SENA
             </a>
@@ -77,13 +74,6 @@ import { A11yMenu } from '../shared/a11y-menu';
 export class CampusLayout implements OnInit {
   readonly auth = inject(AuthService);
   readonly ui = inject(UiStore);
-  readonly canSeeSena = computed(() => {
-    const user = this.auth.currentUser();
-    if (user?.campusIsPrimary) {
-      return false;
-    }
-    return user?.role === 'Estudiante' || user?.teachingLevel === 'Secundaria';
-  });
   private readonly menus = inject(MenuDismiss);
   private readonly alerts = inject(AlertService);
 

@@ -109,6 +109,7 @@ interface AcademicPerson {
         }
         @if (kind() === 'courses') {
           <label>Título <input formControlName="title" /></label>
+          <label>Año lectivo <input type="number" min="2020" formControlName="schoolYear" /></label>
           <label>Resumen <textarea formControlName="summary"></textarea></label>
         }
         @if (kind() === 'enrollments') {
@@ -162,6 +163,7 @@ export class AcademicCrudPage {
     enrolledOn: new FormControl('', { nonNullable: true }),
     title: new FormControl('', { nonNullable: true }),
     summary: new FormControl('', { nonNullable: true }),
+    schoolYear: new FormControl(new Date().getFullYear(), { nonNullable: true }),
   });
   readonly structureQuery = injectQuery(() => ({
     queryKey: ['admin-structure', this.scope.selectedCampusId()],
@@ -241,8 +243,10 @@ export class AcademicCrudPage {
       ],
       courses: [
         { key: 'title', header: 'Curso' },
+        { key: 'year', header: 'Año' },
         { key: 'group', header: 'Grupo' },
         { key: 'teacher', header: 'Docente' },
+        { key: 'status', header: 'Estado', kind: 'status' },
         { key: 'summary', header: 'Resumen' },
       ],
     };
@@ -260,9 +264,14 @@ export class AcademicCrudPage {
         id: course.id,
         cells: {
           title: course.title,
+          year: String(course.schoolYear),
           group: course.groupName,
           teacher: course.teacherName,
+          status: course.isArchived ? 'Archivado' : 'Activo',
           summary: course.summary,
+        },
+        statuses: {
+          status: { label: course.isArchived ? 'Archivado' : 'Activo', tone: course.isArchived ? 'off' : 'ok' },
         },
         actions: [
           { id: 'open', label: 'Abrir curso', icon: 'fa-solid fa-arrow-up-right-from-square', tone: 'edit' as const },
@@ -345,6 +354,7 @@ export class AcademicCrudPage {
       enrolledOn: new Date().toISOString().slice(0, 10),
       title: '',
       summary: '',
+      schoolYear: new Date().getFullYear() + 1,
     });
     this.formOpen.set(true);
   }
@@ -420,6 +430,7 @@ export class AcademicCrudPage {
         schoolGroupId: course?.schoolGroupId ?? '',
         teacherUserId: course?.teacherUserId ?? '',
         subjectId: course?.subjectId ?? '',
+        schoolYear: course?.schoolYear ?? new Date().getFullYear(),
       });
     }
     this.formOpen.set(true);
@@ -455,6 +466,7 @@ export class AcademicCrudPage {
       teacherUserId: raw.teacherUserId,
       title: raw.title,
       summary: raw.summary,
+      schoolYear: Number(raw.schoolYear),
     };
   }
 

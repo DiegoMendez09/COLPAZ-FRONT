@@ -15,29 +15,43 @@ import { CourseListItem } from '../core/models';
       <h1>Hola, {{ auth.currentUser()?.displayName }}</h1>
       <p>
         {{ auth.currentUser()?.role }} · {{ auth.currentUser()?.campusName || 'Sede asignada' }}.
-        Aquí encuentra sus cursos, avisos y horario.
+        Aquí encuentra sus cursos del año lectivo actual.
       </p>
     </header>
     <section class="moodle-quick">
       <a routerLink="/campus/courses"><i class="fa-solid fa-book" aria-hidden="true"></i> Mis cursos</a>
-      <a routerLink="/campus/schedule"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Horario</a>
       <a routerLink="/campus/calendar"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Calendario</a>
     </section>
     <section class="moodle-cards">
-      @for (course of courses(); track course.id) {
+      @for (course of activeCourses(); track course.id) {
         <article class="moodle-course">
           <div class="moodle-course-head">
             <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
             <h2>{{ course.title }}</h2>
           </div>
           <p>{{ course.summary }}</p>
-          <p class="muted">{{ course.groupName }} · {{ course.teacherName }}</p>
+          <p class="muted">{{ course.groupName }} · {{ course.teacherName }} · {{ course.schoolYear }}</p>
           <a [routerLink]="['/campus/courses', course.id]" class="btn">Entrar al curso</a>
         </article>
       } @empty {
         <p>No hay cursos asignados en esta sede.</p>
       }
     </section>
+    @if (archivedCourses().length > 0) {
+      <section class="moodle-cards" style="margin-top: 1.2rem;">
+        <h2>Cursos archivados</h2>
+        @for (course of archivedCourses(); track course.id) {
+          <article class="moodle-course">
+            <div class="moodle-course-head">
+              <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+              <h2>{{ course.title }}</h2>
+            </div>
+            <p class="muted">{{ course.groupName }} · {{ course.schoolYear }} · Archivado</p>
+            <a [routerLink]="['/campus/courses', course.id]" class="btn">Consultar archivo</a>
+          </article>
+        }
+      </section>
+    }
   `,
 })
 export class CampusHomePage {
@@ -47,5 +61,6 @@ export class CampusHomePage {
     queryKey: ['campus-courses'],
     queryFn: () => lastValueFrom(this.http.get<CourseListItem[]>('/api/admin/academic/courses')),
   }));
-  readonly courses = computed(() => this.coursesQuery.data() ?? []);
+  readonly activeCourses = computed(() => (this.coursesQuery.data() ?? []).filter((course) => !course.isArchived));
+  readonly archivedCourses = computed(() => (this.coursesQuery.data() ?? []).filter((course) => course.isArchived));
 }

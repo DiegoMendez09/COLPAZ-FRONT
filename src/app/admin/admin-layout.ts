@@ -139,13 +139,7 @@ export class AdminLayout implements OnInit {
   private readonly menus = inject(MenuDismiss);
   private readonly router = inject(Router);
   readonly canSeeAcademic = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
-  readonly canSeeSena = computed(() => {
-    const user = this.auth.currentUser();
-    if (user?.role === 'Rector') {
-      return true;
-    }
-    return user?.role === 'Coordinador' && user.campusIsPrimary !== true;
-  });
+  readonly canSeeSena = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));
   readonly canSeeTreasury = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Tesorero']));
   readonly canSeeCounseling = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector', 'Psicoorientadora']));
   readonly canSeeUsers = computed(() => this.auth.hasAnyRole(['Coordinador', 'Rector']));

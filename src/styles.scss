@@ -1834,12 +1834,48 @@ th {
   gap: 0.45rem;
 }
 
-.course-sidebar button {
+.course-sidebar button,
+.course-sidebar a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   border-radius: 12px;
   text-align: left;
+}
+
+.course-sidebar a {
+  border: 1px solid #c5d7ea;
+  background: #fff;
+  color: #0b2a5b;
+  padding: 0.45rem 0.9rem;
+  text-decoration: none;
+}
+
+.gradebook-wrap {
+  overflow-x: auto;
+}
+
+.gradebook-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gradebook-table th,
+.gradebook-table td {
+  border-bottom: 1px solid #d7e6f5;
+  padding: 0.55rem 0.7rem;
+  text-align: left;
+}
+
+.compucol-help {
+  background: #f4f8fc;
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.compucol-help ol {
+  margin: 0.4rem 0 0.8rem 1.2rem;
 }
 
 .course-teacher {

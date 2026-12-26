@@ -12,7 +12,6 @@ import {
   CourseActivityItem,
   CourseAssessmentItem,
   CourseDetail,
-  CourseForumPostItem,
   CourseResourceItem,
   CourseSectionItem,
 } from '../core/models';
@@ -34,10 +33,14 @@ import { AppModal } from '../shared/app-modal';
       </nav>
 
       <header class="campus-course-hero">
-        <p class="eyebrow">Curso</p>
+        <p class="eyebrow">Curso {{ item.schoolYear }}</p>
         <h1>{{ item.title }}</h1>
         <p>{{ item.groupName }} · {{ item.teacherName }}</p>
         <p>{{ item.summary }}</p>
+        @if (item.isArchived) {
+          <p>Este curso quedó archivado porque el año lectivo {{ item.schoolYear }} ya terminó. Solo se puede consultar.</p>
+        }
+        <p><a [routerLink]="gradebookLink()">Ver planilla de notas</a></p>
       </header>
 
       <div class="course-workspace">
@@ -126,49 +129,12 @@ import { AppModal } from '../shared/app-modal';
             <div class="admin-toolbar">
               <div>
                 <h2>Foro</h2>
-                <p class="muted">Espacio de conversación de esta materia.</p>
+                <p class="muted">El foro está en otra página. Dentro puede haber varios foros de la materia.</p>
               </div>
-            </div>
-            <form class="form-grid course-forum-form" [formGroup]="forumForm" (ngSubmit)="publishForum()">
-              <label>Título <input formControlName="title" /></label>
-              <label>Mensaje <textarea formControlName="body"></textarea></label>
-              <div class="toolbar-actions">
-                <button type="submit" [disabled]="forumForm.invalid">Publicar en el foro</button>
-              </div>
-            </form>
-            <div class="course-forum-list">
-              @for (post of rootPosts(item); track post.id) {
-                <article class="course-forum-post">
-                  <p class="campus-announcement-date">{{ post.authorName }} · {{ post.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                  <h3>{{ post.title }}</h3>
-                  <p>{{ post.body }}</p>
-                  @for (reply of repliesOf(item, post.id); track reply.id) {
-                    <article class="course-forum-reply">
-                      <p class="campus-announcement-date">{{ reply.authorName }} · {{ reply.createdAtUtc | date: 'd MMM y, h:mm a' }}</p>
-                      <p>{{ reply.body }}</p>
-                    </article>
-                  }
-                  <form class="form-grid" [formGroup]="replyForm" (ngSubmit)="publishReply(post)">
-                    <label>Responder <textarea formControlName="body"></textarea></label>
-                    <button type="submit" class="btn-secondary" [disabled]="replyForm.invalid">Responder</button>
-                  </form>
-                </article>
-              } @empty {
-                <p>Todavía no hay mensajes en el foro.</p>
-              }
+              <a class="btn" [routerLink]="forumLink()">Entrar al foro</a>
             </div>
           </section>
 
-          <div class="course-year-bar">
-            <label>
-              Año lectivo
-              <select [value]="selectedYear() || currentSchoolYear(item)" (change)="setYear($event)">
-                @for (year of schoolYears(item); track year) {
-                  <option [value]="year">{{ year }}</option>
-                }
-              </select>
-            </label>
-          </div>
           @for (period of visiblePeriods(item); track period.id) {
             <section class="campus-course-section course-period" [id]="'period-' + period.id">
               <div class="admin-toolbar">
@@ -307,7 +273,7 @@ import { AppModal } from '../shared/app-modal';
             </section>
           } @empty {
             <section class="campus-course-section">
-              <p>No hay periodos creados para el año {{ selectedYear() || currentSchoolYear(item) }}.</p>
+              <p>No hay periodos creados para el año {{ item.schoolYear }}.</p>
             </section>
           }
         </div>
@@ -317,7 +283,8 @@ import { AppModal } from '../shared/app-modal';
             <h2>Otros accesos</h2>
             <button type="button" (click)="scrollTo('material')"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Material</button>
             <button type="button" (click)="scrollTo('announcements')"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i> Anuncios</button>
-            <button type="button" (click)="scrollTo('forum')"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</button>
+            <a [routerLink]="forumLink()"><i class="fa-solid fa-comments" aria-hidden="true"></i> Foro</a>
+            <a [routerLink]="gradebookLink()"><i class="fa-solid fa-table" aria-hidden="true"></i> Notas</a>
             @for (period of visiblePeriods(item); track period.id) {
               <button type="button" (click)="scrollTo('period-' + period.id)"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {{ period.name }} {{ period.schoolYear }}</button>
             }
@@ -437,17 +404,9 @@ export class CoursePage {
   readonly editingSectionId = signal<string | null>(null);
   readonly editingResourceId = signal<string | null>(null);
   readonly editingAssessmentId = signal<string | null>(null);
-  readonly selectedYear = signal(0);
   readonly creatingPeriodId = signal<string | null>(null);
   readonly announcementForm = new FormGroup({
     title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-  });
-  readonly forumForm = new FormGroup({
-    title: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-  });
-  readonly replyForm = new FormGroup({
     body: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
   readonly activityForm = new FormGroup({
@@ -495,20 +454,6 @@ export class CoursePage {
       await this.alerts.success('El anuncio quedó publicado.');
     },
     onError: async () => this.alerts.error('No fue posible publicar el anuncio.'),
-  }));
-  readonly forumMutation = injectMutation(() => ({
-    mutationFn: (body: { title: string; body: string; parentPostId: string | null }) =>
-      lastValueFrom(this.http.post(`/api/admin/academic/courses/${this.courseId}/forum`, body)),
-    onSuccess: async () => {
-      this.forumForm.reset({ title: '', body: '' });
-      this.replyForm.reset({ body: '' });
-      await this.refreshCourse();
-      await this.alerts.success('El mensaje quedó publicado en el foro.');
-    },
-    onError: async (error: unknown) => {
-      const message = (error as { error?: { message?: string } })?.error?.message;
-      await this.alerts.error(message || 'No fue posible publicar en el foro.');
-    },
   }));
   readonly activityMutation = injectMutation(() => ({
     mutationFn: () => {
@@ -621,7 +566,17 @@ export class CoursePage {
   }));
 
   canWrite(): boolean {
-    return this.auth.hasAnyRole(['Coordinador', 'Rector', 'Profesor']);
+    return !this.courseQuery.data()?.isArchived && this.auth.hasAnyRole(['Coordinador', 'Rector', 'Profesor']);
+  }
+
+  forumLink(): string[] {
+    const base = this.router.url.startsWith('/admin') ? '/admin/courses' : '/campus/courses';
+    return [base, this.courseId, 'forum'];
+  }
+
+  gradebookLink(): string[] {
+    const base = this.router.url.startsWith('/admin') ? '/admin/courses' : '/campus/courses';
+    return [base, this.courseId, 'grades'];
   }
 
   homeLink(): string {
@@ -641,37 +596,8 @@ export class CoursePage {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  currentSchoolYear(item: CourseDetail): number {
-    const today = new Date().toISOString().slice(0, 10);
-    const current = item.periods.find((period) => period.isCurrent);
-    if (current) {
-      return current.schoolYear;
-    }
-    const upcoming = [...item.periods]
-      .filter((period) => period.endsOn >= today)
-      .sort((left, right) => left.startsOn.localeCompare(right.startsOn))[0];
-    if (upcoming) {
-      return upcoming.schoolYear;
-    }
-    const calendarYear = new Date().getFullYear();
-    if (item.periods.some((period) => period.schoolYear === calendarYear)) {
-      return calendarYear;
-    }
-    return [...item.periods].map((period) => period.schoolYear).sort((left, right) => right - left)[0] ?? calendarYear;
-  }
-
-  schoolYears(item: CourseDetail): number[] {
-    return [...new Set(item.periods.map((period) => period.schoolYear))].sort((left, right) => right - left);
-  }
-
   visiblePeriods(item: CourseDetail) {
-    const year = this.selectedYear() || this.currentSchoolYear(item);
-    return item.periods.filter((period) => period.schoolYear === year).sort((left, right) => left.order - right.order);
-  }
-
-  setYear(event: Event): void {
-    const value = Number((event.target as HTMLSelectElement).value);
-    this.selectedYear.set(Number.isFinite(value) ? value : 0);
+    return item.periods.filter((period) => period.schoolYear === item.schoolYear).sort((left, right) => left.order - right.order);
   }
 
   materialSection(item: CourseDetail): CourseSectionItem | undefined {
@@ -698,14 +624,6 @@ export class CoursePage {
       assessment.sectionId === section.id
       || (!assessment.sectionId && assessment.academicPeriodId === section.academicPeriodId && firstUnit?.id === section.id),
     );
-  }
-
-  rootPosts(item: CourseDetail): CourseForumPostItem[] {
-    return item.forumPosts.filter((post) => !post.parentPostId);
-  }
-
-  repliesOf(item: CourseDetail, postId: string): CourseForumPostItem[] {
-    return item.forumPosts.filter((post) => post.parentPostId === postId);
   }
 
   resourceLabel(kind: string): string {
@@ -893,16 +811,6 @@ export class CoursePage {
 
   addAnnouncement(): void {
     this.announcementMutation.mutate();
-  }
-
-  publishForum(): void {
-    const raw = this.forumForm.getRawValue();
-    this.forumMutation.mutate({ title: raw.title, body: raw.body, parentPostId: null });
-  }
-
-  publishReply(post: CourseForumPostItem): void {
-    const raw = this.replyForm.getRawValue();
-    this.forumMutation.mutate({ title: 'Respuesta', body: raw.body, parentPostId: post.id });
   }
 
   saveActivity(): void {

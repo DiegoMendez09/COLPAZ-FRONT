@@ -129,6 +129,48 @@ export interface CourseActivityItem {
   description: string;
   dueAtUtc: string;
   createdAtUtc: string;
+  kind?: string;
+}
+
+export interface CourseResourceItem {
+  id: string;
+  title: string;
+  description: string;
+  resourceUrl: string;
+  publishedAtUtc: string;
+  sectionId: string | null;
+  kind: string;
+  storageProvider: string;
+  storageKey: string | null;
+  fileName: string | null;
+  contentType: string | null;
+  body: string;
+}
+
+export interface CourseSectionItem {
+  id: string;
+  title: string;
+  summary: string;
+  sortOrder: number;
+  resources: CourseResourceItem[];
+}
+
+export interface CourseAssessmentItem {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  groupName: string;
+  teacherName: string;
+  academicPeriodId: string;
+  periodName: string;
+  schoolYear: number;
+  sectionId: string | null;
+  kind: string;
+  title: string;
+  description: string;
+  dueAtUtc: string;
+  maxScore: number;
+  createdAtUtc: string;
 }
 
 export interface CourseDetail {
@@ -137,10 +179,12 @@ export interface CourseDetail {
   summary: string;
   groupName: string;
   teacherName: string;
-  materials: { id: string; title: string; description: string; resourceUrl: string; publishedAtUtc: string }[];
+  materials: CourseResourceItem[];
   announcements: { id: string; title: string; body: string; publishedAtUtc: string }[];
   activities: CourseActivityItem[];
   periods: AcademicPeriodItem[];
+  sections: CourseSectionItem[];
+  assessments: CourseAssessmentItem[];
 }
 
 export interface CalendarEntry {

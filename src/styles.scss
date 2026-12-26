@@ -347,6 +347,7 @@ th {
 }
 
 .topbar {
+  width: 100%;
   background: var(--navy-dark);
   color: #fff;
   font-size: 0.85rem;
@@ -369,8 +370,17 @@ th {
 .topbar-inner {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1rem;
-  padding: 0.4rem 0;
+  padding: 0.7rem 0;
+}
+
+.topbar-campus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .sr-only {
@@ -669,15 +679,17 @@ th {
 }
 
 .site-footer {
+  width: 100%;
   background: #0b3d4a;
   color: #fff;
   margin-top: 2.4rem;
-  padding: 0 3.2rem 0 0;
+  padding: 0;
 }
 
 .footer-icons {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: 100%;
 }
 
 .footer-icon {
@@ -781,6 +793,7 @@ th {
 }
 
 .footer-bottom {
+  width: 100%;
   background: var(--navy);
   padding: 0.9rem 1rem;
   text-align: center;
@@ -1320,7 +1333,6 @@ th {
   }
 
   .site-footer {
-    padding-right: 0;
     padding-bottom: 4.5rem;
   }
 
@@ -1639,6 +1651,38 @@ th {
   box-shadow: var(--shadow);
 }
 
+.course-topic {
+  border: 1px solid #d7e6f5;
+  border-radius: 14px;
+  padding: 1rem;
+  margin-top: 1rem;
+  background: #f8fbff;
+}
+
+.course-topic-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+.course-topic-head h3,
+.course-topic-head p {
+  margin: 0;
+}
+
+.course-video {
+  width: 100%;
+  max-width: 36rem;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+  margin: 0.6rem 0;
+  background: #000;
+}
+
 .campus-resource-grid,
 .campus-announcement-list {
   display: grid;
@@ -1702,7 +1746,8 @@ body.high-contrast .moodle-course,
 body.high-contrast .moodle-course-head,
 body.high-contrast .campus-course-section,
 body.high-contrast .campus-resource-card,
-body.high-contrast .campus-announcement {
+body.high-contrast .campus-announcement,
+body.high-contrast .course-topic {
   background: #111;
   color: #fff;
   border-color: #fff;

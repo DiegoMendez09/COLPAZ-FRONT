@@ -15,7 +15,10 @@ import { A11yMenu } from '../shared/a11y-menu';
       <div class="topbar">
         <div class="topbar-inner">
           <span>Institución Educativa Técnica · Educación con calidad humana</span>
-          <a routerLink="/login">Campus virtual</a>
+          <a routerLink="/login" class="topbar-campus">
+            <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+            Campus virtual
+          </a>
         </div>
       </div>
       <header class="site-header">
@@ -31,10 +34,6 @@ import { A11yMenu } from '../shared/a11y-menu';
             <a routerLink="/login" class="btn">
               <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
               Iniciar sesión
-            </a>
-            <a routerLink="/institucion/nosotros" class="btn btn-secondary">
-              <i class="fa-solid fa-school" aria-hidden="true"></i>
-              La institución
             </a>
             <form class="search-box" (ngSubmit)="search()">
               <label class="sr-only" for="busqueda-portal">Buscar noticias</label>

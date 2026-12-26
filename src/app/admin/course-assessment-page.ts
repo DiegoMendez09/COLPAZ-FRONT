@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -25,41 +25,76 @@ import { AppModal } from '../shared/app-modal';
       <header class="campus-course-hero">
         <p class="eyebrow">{{ detail.assessment.kind === 'Taller' ? 'Taller' : 'Evaluación' }}</p>
         <h1>{{ detail.assessment.title }}</h1>
-        <p>Abrió: {{ detail.assessment.opensAtUtc | date: 'd MMM y, h:mm a' }} | Cierra: {{ detail.assessment.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
+        <p>Cierra: {{ detail.assessment.dueAtUtc | date: 'd MMM y, h:mm a' }}</p>
       </header>
 
-      @if (!taking()) {
+      @if (!taking() && !reviewing()) {
         <section class="quiz-info-card">
           <div>
-            <h2>Información {{ detail.assessment.kind === 'Taller' ? 'del taller' : 'del test' }}</h2>
+            <h2>{{ detail.assessment.title }}</h2>
             <p>{{ detail.assessment.description }}</p>
-            <p>Método de calificación: calificación más alta</p>
+            <p>Tiempo máximo: {{ detail.assessment.timeLimitMinutes }} {{ detail.assessment.timeLimitMinutes === 1 ? 'minuto' : 'minutos' }}</p>
+            <p>Intentos: {{ detail.attemptsUsed }} de {{ detail.assessment.maxAttempts }}</p>
+            <p>Queda la nota más alta.</p>
             <p>Nota máxima: {{ detail.assessment.maxScore }}</p>
           </div>
           @if (isStudent()) {
-            <button type="button" class="btn" (click)="startAttempt()" [disabled]="startMutation.isPending()">
-              {{ detail.attempt?.submittedAtUtc ? 'Ver intento' : 'Accede al test' }}
-            </button>
+            <div class="toolbar-actions">
+              @if (detail.attempt && !detail.attempt.submittedAtUtc) {
+                <button type="button" class="btn" (click)="resumeAttempt()">Continuar</button>
+              } @else if (detail.canStartAttempt) {
+                <button type="button" class="btn" (click)="startAttempt()" [disabled]="startMutation.isPending()">
+                  {{ detail.attemptsUsed > 0 ? 'Nuevo intento' : 'Empezar' }}
+                </button>
+              }
+              @if (detail.attempt?.submittedAtUtc) {
+                <button type="button" class="btn-secondary" (click)="showReview()">Ver resultado</button>
+              }
+            </div>
           }
         </section>
 
         @if (isStudent()) {
           <section class="quiz-grade-card">
-            <button type="button" class="quiz-grade-toggle" (click)="gradeOpen.set(!gradeOpen())">
-              <i class="fa-solid" [class.fa-chevron-down]="!gradeOpen()" [class.fa-chevron-up]="gradeOpen()" aria-hidden="true"></i>
-              Tu calificación
-            </button>
-            @if (gradeOpen()) {
-              @if (detail.attempt?.score !== null && detail.attempt?.score !== undefined) {
-                <p>{{ detail.attempt?.score }} de {{ detail.assessment.maxScore }}</p>
-              } @else if (detail.attempt?.submittedAtUtc) {
-                <p>El intento fue enviado y está pendiente de calificación.</p>
-              } @else {
-                <p>Todavía no hay calificación.</p>
-              }
+            <h2>Tu calificación</h2>
+            @if (detail.bestScore !== null && detail.bestScore !== undefined) {
+              <p>{{ detail.bestScore }} de {{ detail.assessment.maxScore }}</p>
+            } @else if (detail.attempt?.submittedAtUtc) {
+              <p>El intento fue enviado y está pendiente de calificación.</p>
+            } @else {
+              <p>Todavía no hay calificación.</p>
             }
           </section>
         }
+      }
+
+      @if (reviewing() && detail.attempt; as attempt) {
+        <section class="campus-course-section">
+          <h2>Preguntas respondidas</h2>
+          <ul class="quiz-review-list">
+            @for (question of detail.questions; track question.id; let index = $index) {
+              <li>
+                <strong>Pregunta {{ index + 1 }}.</strong>
+                {{ answered(attempt, question) ? 'Respondida' : 'Sin responder' }}
+              </li>
+            }
+          </ul>
+          <h2>Nota</h2>
+          @if (attempt.score !== null && attempt.score !== undefined) {
+            <p>{{ attempt.score }} de {{ detail.assessment.maxScore }}</p>
+          } @else {
+            <p>Pendiente de calificación. La nota aparece cuando el docente revise las respuestas abiertas.</p>
+          }
+          @if (detail.bestScore !== null && detail.bestScore !== undefined && detail.assessment.maxAttempts > 1) {
+            <p>Nota más alta: {{ detail.bestScore }} de {{ detail.assessment.maxScore }}</p>
+          }
+          <div class="toolbar-actions">
+            <button type="button" class="btn-secondary" (click)="reviewing.set(false)">Volver</button>
+            @if (detail.canStartAttempt && isStudent()) {
+              <button type="button" class="btn" (click)="startAttempt()">Nuevo intento</button>
+            }
+          </div>
+        </section>
       }
 
       @if (canWrite()) {
@@ -127,14 +162,8 @@ import { AppModal } from '../shared/app-modal';
       @if (taking() && currentQuestion(); as question) {
         <section class="quiz-take">
           <div class="quiz-status">
-            <p><strong>Estado</strong> {{ detail.attempt?.submittedAtUtc ? 'Finalizado' : 'En curso' }}</p>
-            <p><strong>Iniciado</strong> {{ detail.attempt?.startedAtUtc | date: 'd MMM y, h:mm a' }}</p>
-            @if (detail.attempt?.submittedAtUtc) {
-              <p><strong>Completado</strong> {{ detail.attempt?.submittedAtUtc | date: 'd MMM y, h:mm a' }}</p>
-            }
-            @if (detail.attempt?.score !== null && detail.attempt?.score !== undefined) {
-              <p><strong>Calificación</strong> {{ detail.attempt?.score }} de {{ detail.assessment.maxScore }}</p>
-            }
+            <p><strong>Tiempo restante</strong> {{ remainingLabel() }}</p>
+            <p class="muted">{{ saveStatus() }}</p>
           </div>
           <aside class="quiz-nav" aria-label="Navegación del cuestionario">
             <h2>Navegación</h2>
@@ -144,9 +173,7 @@ import { AppModal } from '../shared/app-modal';
               }
             </div>
             @if (!detail.attempt?.submittedAtUtc && isStudent()) {
-              <button type="button" class="btn" (click)="submitAttempt()">Enviar evaluación</button>
-            } @else {
-              <button type="button" class="btn-secondary" (click)="taking.set(false)">Volver</button>
+              <button type="button" class="btn" (click)="submitAttempt()">Terminar</button>
             }
           </aside>
           <article class="quiz-question">
@@ -195,9 +222,6 @@ import { AppModal } from '../shared/app-modal';
               </label>
               <p class="muted">Cuando esté el almacenamiento, el archivo se subirá directamente.</p>
             }
-            @if (!detail.attempt?.submittedAtUtc && isStudent()) {
-              <button type="button" class="btn" (click)="saveAnswers()">Guardar respuesta</button>
-            }
           </article>
         </section>
       }
@@ -216,14 +240,16 @@ import { AppModal } from '../shared/app-modal';
           @if (questionForm.controls.kind.value === 'MultipleChoice') {
             <div formArrayName="options" class="quiz-option-editor">
               @for (option of optionControls(); track option; let index = $index) {
-                <label [formGroupName]="index">
-                  Opción {{ optionLetter(index) }}
-                  <input formControlName="text" />
-                  <span>
+                <div class="quiz-option-row" [formGroupName]="index">
+                  <label>
+                    Opción {{ optionLetter(index) }}
+                    <input formControlName="text" />
+                  </label>
+                  <label class="quiz-correct-choice">
                     <input type="radio" name="correctOption" [checked]="option.controls.isCorrect.value" (change)="markCorrect(index)" />
                     Correcta
-                  </span>
-                </label>
+                  </label>
+                </div>
               }
               <button type="button" class="btn-secondary" (click)="addOption()">Agregar opción</button>
             </div>
@@ -239,7 +265,7 @@ import { AppModal } from '../shared/app-modal';
     }
   `,
 })
-export class CourseAssessmentPage {
+export class CourseAssessmentPage implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -249,8 +275,15 @@ export class CourseAssessmentPage {
   readonly courseId = signal(this.route.snapshot.paramMap.get('id') ?? '');
   readonly assessmentId = signal(this.route.snapshot.paramMap.get('assessmentId') ?? '');
   readonly taking = signal(false);
-  readonly gradeOpen = signal(true);
+  readonly reviewing = signal(false);
+  readonly remainingSeconds = signal(0);
+  readonly saveStatus = signal('Las respuestas se guardan solas.');
   readonly questionOpen = signal(false);
+  private timerId: number | null = null;
+  private saveTimer: number | null = null;
+  private finishing = false;
+  private pendingClose = false;
+  private endsAtMs = 0;
   readonly editingQuestionId = signal<string | null>(null);
   readonly questionIndex = signal(0);
   readonly answers = signal<Record<string, { selectedOptionId: string | null; textAnswer: string; fileUrl: string; fileName: string }>>({});
@@ -274,7 +307,10 @@ export class CourseAssessmentPage {
       lastValueFrom(this.http.post<CourseAttemptItem>(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts`, {})),
     onSuccess: async (attempt) => {
       this.loadAnswers(attempt);
+      this.restoreLocal(attempt.id);
+      this.reviewing.set(false);
       this.taking.set(true);
+      this.startTimer(attempt);
       await this.refresh();
     },
     onError: async (error: unknown) => {
@@ -313,6 +349,32 @@ export class CourseAssessmentPage {
       this.courseId.set(params.get('id') ?? '');
       this.assessmentId.set(params.get('assessmentId') ?? '');
     });
+    effect(() => {
+      const detail = this.detailQuery.data();
+      const attempt = detail?.attempt;
+      if (this.isStudent() && attempt && !attempt.submittedAtUtc && !this.taking() && !this.reviewing()) {
+        this.loadAnswers(attempt);
+        this.restoreLocal(attempt.id);
+        this.taking.set(true);
+        this.startTimer(attempt);
+      } else if (this.isStudent() && attempt?.submittedAtUtc && localStorage.getItem(this.storageKey(attempt.id)) && !this.reviewing()) {
+        this.loadAnswers(attempt);
+        this.restoreLocal(attempt.id);
+        localStorage.removeItem(this.storageKey(attempt.id));
+        this.taking.set(false);
+        this.reviewing.set(true);
+      }
+    });
+    window.addEventListener('online', this.flushOnline);
+    window.addEventListener('offline', this.markOffline);
+    document.addEventListener('visibilitychange', this.flushHidden);
+  }
+
+  ngOnDestroy(): void {
+    this.stopTimer();
+    window.removeEventListener('online', this.flushOnline);
+    window.removeEventListener('offline', this.markOffline);
+    document.removeEventListener('visibilitychange', this.flushHidden);
   }
 
   canWrite(): boolean {
@@ -400,13 +462,42 @@ export class CourseAssessmentPage {
   }
 
   startAttempt(): void {
+    this.startMutation.mutate();
+  }
+
+  resumeAttempt(): void {
     const attempt = this.detailQuery.data()?.attempt;
-    if (attempt) {
-      this.loadAnswers(attempt);
-      this.taking.set(true);
+    if (!attempt) {
       return;
     }
-    this.startMutation.mutate();
+    this.loadAnswers(attempt);
+    this.restoreLocal(attempt.id);
+    this.taking.set(true);
+    this.startTimer(attempt);
+  }
+
+  showReview(): void {
+    this.taking.set(false);
+    this.reviewing.set(true);
+  }
+
+  remainingLabel(): string {
+    const total = this.remainingSeconds();
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+
+  answered(attempt: CourseAttemptItem, question: CourseQuestionItem): boolean {
+    const local = this.answers()[question.id];
+    const stored = attempt.answers.find((item) => item.questionId === question.id);
+    if (question.kind === 'MultipleChoice') {
+      return !!(local?.selectedOptionId || stored?.selectedOptionId);
+    }
+    if (question.kind === 'FileUpload') {
+      return !!(local?.fileUrl || local?.fileName || stored?.fileUrl || stored?.fileName);
+    }
+    return !!(local?.textAnswer?.trim() || stored?.textAnswer?.trim());
   }
 
   selectOption(questionId: string, optionId: string): void {
@@ -425,31 +516,8 @@ export class CourseAssessmentPage {
     this.patchAnswer(questionId, { fileName: (event.target as HTMLInputElement).value });
   }
 
-  async saveAnswers(): Promise<void> {
-    const attempt = this.detailQuery.data()?.attempt;
-    if (!attempt) {
-      return;
-    }
-    await lastValueFrom(
-      this.http.put(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}`, this.answerPayload()),
-    );
-    await this.refresh();
-    await this.alerts.success('La respuesta quedó guardada.');
-  }
-
   async submitAttempt(): Promise<void> {
-    const attempt = this.detailQuery.data()?.attempt;
-    if (!attempt) {
-      return;
-    }
-    await lastValueFrom(
-      this.http.put(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}`, this.answerPayload()),
-    );
-    await lastValueFrom(
-      this.http.post(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}/submit`, {}),
-    );
-    await this.refresh();
-    await this.alerts.success('La evaluación quedó enviada.');
+    await this.finishAttempt(false);
   }
 
   answerText(attempt: CourseAttemptItem, question: CourseQuestionItem): string {
@@ -525,7 +593,186 @@ export class CourseAssessmentPage {
         ...patch,
       },
     }));
+    this.persistLocal();
+    this.queueSave();
   }
+
+  private startTimer(attempt: CourseAttemptItem): void {
+    this.stopTimer();
+    this.endsAtMs = attempt.endsAtUtc ? Date.parse(attempt.endsAtUtc) : Date.now() + Math.max(0, attempt.remainingSeconds) * 1000;
+    this.tickTimer();
+    if (this.remainingSeconds() > 0) {
+      this.timerId = window.setInterval(() => this.tickTimer(), 1000);
+    }
+  }
+
+  private tickTimer(): void {
+    const left = Math.max(0, Math.ceil((this.endsAtMs - Date.now()) / 1000));
+    this.remainingSeconds.set(left);
+    if (left <= 0) {
+      void this.finishAttempt(true);
+    }
+  }
+
+  private stopTimer(): void {
+    if (this.timerId !== null) {
+      window.clearInterval(this.timerId);
+      this.timerId = null;
+    }
+  }
+
+  private queueSave(): void {
+    if (this.saveTimer !== null) {
+      window.clearTimeout(this.saveTimer);
+    }
+    this.saveTimer = window.setTimeout(() => {
+      void this.saveAnswers();
+    }, 400);
+  }
+
+  private async saveAnswers(): Promise<void> {
+    const attempt = this.detailQuery.data()?.attempt;
+    if (!attempt || attempt.submittedAtUtc || !this.taking()) {
+      return;
+    }
+    this.persistLocal();
+    if (!navigator.onLine) {
+      this.saveStatus.set('Sin internet. Las respuestas quedan guardadas en este equipo.');
+      return;
+    }
+    try {
+      const saved = await lastValueFrom(
+        this.http.put<CourseAttemptItem>(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}`, this.answerPayload()),
+      );
+      if (saved.submittedAtUtc) {
+        await this.afterSubmit();
+        return;
+      }
+      this.saveStatus.set('Respuestas guardadas.');
+    } catch {
+      this.saveStatus.set('No se pudo enviar ahora. Se reintentará al volver la conexión.');
+    }
+  }
+
+  private async finishAttempt(byTime: boolean): Promise<void> {
+    if (this.finishing) {
+      return;
+    }
+    const attempt = this.detailQuery.data()?.attempt;
+    if (!attempt) {
+      return;
+    }
+    this.finishing = true;
+    this.stopTimer();
+    this.persistLocal();
+    if (byTime) {
+      this.taking.set(false);
+      this.reviewing.set(true);
+    }
+    try {
+      if (!navigator.onLine) {
+        this.pendingClose = true;
+        this.saveStatus.set('Sin internet. El intento se cerrará al volver la conexión.');
+        this.finishing = false;
+        return;
+      }
+      await lastValueFrom(
+        this.http.put(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}`, this.answerPayload()),
+      );
+      await lastValueFrom(
+        this.http.post(`/api/admin/academic/courses/${this.courseId()}/assessments/${this.assessmentId()}/attempts/${attempt.id}/submit`, {}),
+      );
+      localStorage.removeItem(this.storageKey(attempt.id));
+      this.pendingClose = false;
+      await this.afterSubmit();
+      if (byTime) {
+        await this.alerts.success('Se acabó el tiempo. La evaluación se cerró.');
+      }
+    } catch {
+      this.pendingClose = true;
+      this.taking.set(false);
+      this.reviewing.set(true);
+      this.saveStatus.set('No se pudo cerrar todavía. Se reintentará al volver la conexión.');
+      this.finishing = false;
+    }
+  }
+
+  private async afterSubmit(): Promise<void> {
+    const attempt = this.detailQuery.data()?.attempt;
+    if (attempt) {
+      localStorage.removeItem(this.storageKey(attempt.id));
+    }
+    this.taking.set(false);
+    this.reviewing.set(true);
+    this.pendingClose = false;
+    this.finishing = false;
+    await this.refresh();
+  }
+
+  private persistLocal(): void {
+    const attempt = this.detailQuery.data()?.attempt;
+    if (!attempt) {
+      return;
+    }
+    localStorage.setItem(
+      this.storageKey(attempt.id),
+      JSON.stringify({
+        answers: this.answers(),
+        endsAtUtc: attempt.endsAtUtc,
+      }),
+    );
+  }
+
+  private restoreLocal(attemptId: string): void {
+    const raw = localStorage.getItem(this.storageKey(attemptId));
+    if (!raw) {
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') {
+        return;
+      }
+      const record = parsed as {
+        answers?: Record<string, { selectedOptionId: string | null; textAnswer: string; fileUrl: string; fileName: string }>;
+        endsAtUtc?: string | null;
+      };
+      const stored = record.answers ?? (parsed as Record<string, { selectedOptionId: string | null; textAnswer: string; fileUrl: string; fileName: string }>);
+      this.answers.update((current) => ({ ...current, ...stored }));
+      if (typeof record.endsAtUtc === 'string') {
+        this.endsAtMs = Date.parse(record.endsAtUtc);
+      }
+    } catch {
+      localStorage.removeItem(this.storageKey(attemptId));
+    }
+  }
+
+  private storageKey(attemptId: string): string {
+    return `nsp-attempt-${attemptId}`;
+  }
+
+  private readonly flushOnline = (): void => {
+    this.saveStatus.set('Conexión recuperada. Guardando respuestas...');
+    void this.saveAnswers();
+    if (this.pendingClose || (this.remainingSeconds() <= 0 && (this.taking() || this.reviewing()))) {
+      void this.finishAttempt(true);
+    }
+  };
+
+  private readonly markOffline = (): void => {
+    this.saveStatus.set('Sin internet. Las respuestas quedan guardadas en este equipo.');
+  };
+
+  private readonly flushHidden = (): void => {
+    if (document.visibilityState === 'hidden') {
+      void this.saveAnswers();
+      return;
+    }
+    if (this.taking() || this.pendingClose) {
+      this.tickTimer();
+      void this.saveAnswers();
+    }
+  };
 
   private answerPayload(): { questionId: string; selectedOptionId: string | null; textAnswer: string; fileUrl: string; storageKey: string | null; fileName: string | null }[] {
     return Object.entries(this.answers()).map(([questionId, answer]) => ({

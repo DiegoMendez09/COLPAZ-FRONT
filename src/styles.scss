@@ -1946,7 +1946,59 @@ th {
 .course-forum-list,
 .quiz-option-editor {
   display: grid;
-  gap: 1rem;
+  gap: 0.7rem;
+}
+
+.quiz-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: end;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.quiz-correct-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quiz-correct-choice input,
+.quiz-option input[type='radio'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: 1.05rem;
+  padding: 0;
+  margin: 0;
+  accent-color: #0f6cbf;
+  flex: 0 0 auto;
+}
+
+.quiz-option-editor .quiz-option-row label {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .quiz-option-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+.quiz-review-list {
+  margin: 0 0 1rem;
+  padding-left: 1.1rem;
+}
+
+.quiz-status strong {
+  display: block;
+  font-size: 1.2rem;
 }
 
 .course-forum-reply {

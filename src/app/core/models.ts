@@ -236,6 +236,8 @@ export interface CourseAttemptItem {
   submittedAtUtc: string | null;
   score: number | null;
   answers: CourseAttemptAnswerItem[];
+  endsAtUtc: string | null;
+  remainingSeconds: number;
 }
 
 export interface CourseAssessmentDetail {
@@ -243,6 +245,9 @@ export interface CourseAssessmentDetail {
   questions: CourseQuestionItem[];
   attempt: CourseAttemptItem | null;
   attempts: CourseAttemptItem[];
+  attemptsUsed: number;
+  bestScore: number | null;
+  canStartAttempt: boolean;
 }
 
 export interface CourseAssessmentItem {
@@ -262,6 +267,8 @@ export interface CourseAssessmentItem {
   maxScore: number;
   createdAtUtc: string;
   opensAtUtc: string;
+  timeLimitMinutes: number;
+  maxAttempts: number;
 }
 
 export interface CourseDetail {

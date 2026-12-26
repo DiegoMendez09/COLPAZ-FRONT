@@ -251,7 +251,7 @@ import { AppModal } from '../shared/app-modal';
                       <i [class]="assessment.kind === 'Taller' ? 'fa-solid fa-file-pen' : 'fa-solid fa-clipboard-check'" aria-hidden="true"></i>
                     </div>
                     <div>
-                      <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · abre {{ assessment.opensAtUtc | date: 'd MMM y, h:mm a' }} · cierra {{ assessment.dueAtUtc | date: 'd MMM y, h:mm a' }} · nota máxima {{ assessment.maxScore }}</p>
+                      <p class="campus-announcement-date">{{ assessmentLabel(assessment.kind) }} · {{ assessment.timeLimitMinutes || 30 }} min · {{ assessment.maxAttempts || 1 }} intento(s)</p>
                       <h3>{{ assessment.title }}</h3>
                       <p>{{ assessment.description }}</p>
                       <div class="toolbar-actions">
@@ -366,6 +366,9 @@ import { AppModal } from '../shared/app-modal';
           <label>Apertura <input type="datetime-local" formControlName="opensAtLocal" /></label>
           <label>Cierre <input type="datetime-local" formControlName="dueAtLocal" /></label>
           <label>Nota máxima <input type="number" min="0.1" step="0.1" formControlName="maxScore" /></label>
+          <label>Tiempo máximo (minutos) <input type="number" min="1" formControlName="timeLimitMinutes" /></label>
+          <label>Intentos <input type="number" min="1" formControlName="maxAttempts" placeholder="1" /></label>
+          <p class="muted">Si deja los intentos vacíos o en 1, el estudiante presenta una sola vez. Si hay varios, queda la nota más alta.</p>
           <div class="toolbar-actions">
             <button type="submit" [disabled]="assessmentForm.invalid">Guardar</button>
             <button type="button" class="btn-secondary" (click)="assessmentOpen.set(false)">Cancelar</button>
@@ -443,6 +446,8 @@ export class CoursePage {
     opensAtLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     dueAtLocal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     maxScore: new FormControl(5, { nonNullable: true, validators: [Validators.required, Validators.min(0.1)] }),
+    timeLimitMinutes: new FormControl(30, { nonNullable: true, validators: [Validators.required, Validators.min(1)] }),
+    maxAttempts: new FormControl<number | null>(1),
   });
   readonly courseQuery = injectQuery(() => ({
     queryKey: ['admin-course', this.courseId],
@@ -550,6 +555,8 @@ export class CoursePage {
         opensAtUtc: new Date(raw.opensAtLocal).toISOString(),
         dueAtUtc: new Date(raw.dueAtLocal).toISOString(),
         maxScore: Number(raw.maxScore),
+        timeLimitMinutes: Number(raw.timeLimitMinutes),
+        maxAttempts: raw.maxAttempts && Number(raw.maxAttempts) > 0 ? Number(raw.maxAttempts) : 1,
       };
       const id = this.editingAssessmentId();
       return id
@@ -800,6 +807,8 @@ export class CoursePage {
       opensAtLocal: '',
       dueAtLocal: '',
       maxScore: 5,
+      timeLimitMinutes: 30,
+      maxAttempts: 1,
     });
     this.assessmentOpen.set(true);
   }
@@ -815,6 +824,8 @@ export class CoursePage {
       opensAtLocal: this.toLocalInput(assessment.opensAtUtc),
       dueAtLocal: this.toLocalInput(assessment.dueAtUtc),
       maxScore: assessment.maxScore,
+      timeLimitMinutes: assessment.timeLimitMinutes || 30,
+      maxAttempts: assessment.maxAttempts || 1,
     });
     this.assessmentOpen.set(true);
   }
